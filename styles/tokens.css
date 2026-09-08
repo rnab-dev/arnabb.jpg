@@ -1,0 +1,67 @@
+:root {
+  /* Color — base */
+  --color-paper: #f3f1eb;
+  --color-paper-soft: #e9e7e0;
+  --color-ink: #111111;
+  --color-ink-soft: #242424;
+  --color-muted: #77756f;
+  --color-line: rgba(17, 17, 17, 0.18);
+  --color-accent: #e8d44d;
+
+  /* Editorial palette — four intentional tones.
+     Used for per-project archive backgrounds.
+     Assign sparingly: black and yellow are accent fields, not defaults. */
+  --color-editorial-ivory:  #F1EFE8;  /* warm off-white — default archive field  */
+  --color-editorial-gray:   #D5D2CB;  /* muted warm neutral                      */
+  --color-editorial-black:  #111111;  /* photographic black                      */
+  --color-editorial-yellow: #D2AF42;  /* earthy ochre — sophisticated accent     */
+
+  /* Typography */
+  --font-display: "Playfair Display", serif;
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, monospace;
+
+  /* Layout */
+  --page-padding: clamp(16px, 2.5vw, 40px);
+  --grid-columns: 12;
+  --grid-gap: clamp(12px, 1.5vw, 24px);
+  --content-max-width: 1800px;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --space-32: 128px;
+
+  /* Motion */
+  --duration-micro: 180ms;
+  --duration-fast: 300ms;
+  --duration-normal: 500ms;
+  --duration-slow: 800ms;
+  --duration-section: 1200ms;
+  --duration-page: 1600ms;
+  --duration-ambient: 7000ms;
+
+  /* Easing */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-smooth: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+@media (max-width: 768px) {
+  :root {
+    --page-padding: 16px;
+    --grid-columns: 4;
+    --grid-gap: 12px;
+  }
+}

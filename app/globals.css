@@ -1,0 +1,68 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+@import "../styles/tokens.css";
+@import "../styles/typography.css";
+@import "../styles/motion.css";
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button, a {
+  color: inherit;
+}
+
+a {
+  text-decoration: none;
+}
+
+img, svg, video {
+  display: block;
+  max-width: 100%;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-ink);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   GLOBAL EDITORIAL UTILITIES
+   Reusable structural classes for layout discipline.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ─── Container ─── */
+/* Restricts maximum width on ultra-wide screens and applies universal padding */
+.editorial-container {
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: 0 var(--page-padding);
+}
+
+/* ─── Grid System ─── */
+/* 12-column Swiss grid for asymmetrical layout alignment */
+.editorial-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), 1fr);
+  column-gap: var(--grid-gap);
+}
+
+/* ─── Dividers ─── */
+/* Subtle, restrained horizontal rule */
+.editorial-divider {
+  border: none;
+  border-top: 1px dotted var(--color-line);
+  margin: var(--space-10) 0;
+  width: 100%;
+}

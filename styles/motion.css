@@ -1,0 +1,25 @@
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(40px);
+}
+
+[data-reveal].is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--duration-section) var(--ease-editorial),
+    transform var(--duration-section) var(--ease-editorial);
+}
+
+[data-image-reveal] {
+  overflow: hidden;
+}
+
+[data-image-reveal] img {
+  transform: scale(1.08);
+  transition: transform 1.4s var(--ease-editorial);
+}
+
+[data-image-reveal].is-visible img {
+  transform: scale(1);
+}

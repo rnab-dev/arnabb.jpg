@@ -1,0 +1,67 @@
+/* components/navigation/footer.css */
+
+.editorial-footer {
+  width: 100%;
+  padding: var(--space-24) 0 var(--space-12);
+  border-top: 1px dotted var(--color-line);
+  margin-top: 25vh;
+  /* Background inherits from page via transparency, so it sits naturally in any theme */
+  background: transparent;
+  color: var(--nav-color, var(--color-ink));
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), 1fr);
+  gap: var(--grid-gap);
+  align-items: end;
+}
+
+.footer-brand {
+  grid-column: 1 / span 3;
+}
+
+.footer-nav {
+  grid-column: 5 / span 4;
+  display: flex;
+  gap: var(--space-8);
+}
+
+.footer-link {
+  text-decoration: none;
+  opacity: 0.6;
+  transition: opacity 0.3s;
+}
+
+.footer-link:hover {
+  opacity: 1;
+}
+
+.footer-meta {
+  grid-column: 10 / span 3;
+  text-align: right;
+  opacity: 0.5;
+}
+
+@media (max-width: 768px) {
+  .footer-grid {
+    grid-template-columns: 1fr;
+    row-gap: var(--space-12);
+  }
+  
+  .footer-brand,
+  .footer-nav,
+  .footer-meta {
+    grid-column: 1 / span 1;
+    text-align: left;
+  }
+  
+  .footer-nav {
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+}

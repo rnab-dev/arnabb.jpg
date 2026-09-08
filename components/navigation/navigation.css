@@ -1,0 +1,129 @@
+/* components/navigation/navigation.css */
+
+.global-nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 24px var(--page-padding);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--nav-color, var(--color-ink)); /* Default to ink, overridden by JS */
+  mix-blend-mode: normal; /* No CSS trickery, explicit color control */
+  
+  /* Entrance animation */
+  opacity: 0;
+  transform: translateY(-10px);
+  animation: nav-reveal 1s var(--ease-editorial) 0.1s forwards;
+  pointer-events: none; /* Let clicks pass through empty space */
+}
+
+@keyframes nav-reveal {
+  to {
+    opacity: 0.75;
+    transform: translateY(0);
+  }
+}
+
+/* Make actual text elements clickable */
+.global-nav__brand,
+.global-nav__menu {
+  pointer-events: auto;
+  color: inherit;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition: opacity 0.3s var(--ease-out);
+}
+
+.global-nav__brand:hover,
+.global-nav__menu:hover {
+  opacity: 1;
+}
+
+.global-nav__center {
+  opacity: 0.5;
+}
+
+.global-nav__menu {
+  justify-self: end;
+}
+
+/* ─── Menu Overlay ─── */
+.menu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 0.6s var(--ease-editorial),
+    visibility 0.6s var(--ease-editorial);
+}
+
+.menu-overlay.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.menu-overlay__nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  text-align: center;
+}
+
+.menu-overlay__link {
+  font-family: var(--font-display);
+  font-size: clamp(48px, 6vw, 80px);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  text-decoration: none;
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.6s var(--ease-editorial),
+    transform 0.6s var(--ease-editorial);
+}
+
+.menu-overlay.is-open .menu-overlay__link {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Stagger the links */
+.menu-overlay.is-open .menu-overlay__link:nth-child(1) { transition-delay: 0.1s; }
+.menu-overlay.is-open .menu-overlay__link:nth-child(2) { transition-delay: 0.15s; }
+.menu-overlay.is-open .menu-overlay__link:nth-child(3) { transition-delay: 0.2s; }
+
+.menu-overlay__link:hover {
+  opacity: 0.6 !important; /* Visual feedback */
+}
+
+/* Mobile Navigation */
+@media (max-width: 768px) {
+  .global-nav {
+    padding-top: 18px;
+    padding-bottom: 18px;
+  }
+  .global-nav__center {
+    display: none;
+  }
+}

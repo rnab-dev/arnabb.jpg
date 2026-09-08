@@ -1,0 +1,46 @@
+/* styles/typography.css */
+
+/* ─── Editorial Title ─── */
+/* For large, dramatic serif headlines (Hero, section intros, project titles) */
+.editorial-title {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(48px, 6vw, 96px);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: var(--color-ink);
+}
+
+/* ─── Editorial Headline ─── */
+/* For secondary serif headings */
+.editorial-headline {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin: 0;
+  color: var(--color-ink);
+}
+
+/* ─── Editorial Meta ─── */
+/* For tiny, uppercase monospace details (years, categories, labels) */
+.editorial-meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.3;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* ─── Editorial Body ─── */
+/* For standard restrained paragraph text */
+.editorial-body {
+  font-family: var(--font-sans);
+  font-size: clamp(14px, 1.1vw, 18px);
+  line-height: 1.6;
+  color: var(--color-ink-soft);
+  max-width: 45ch; /* Comfortable reading width */
+}

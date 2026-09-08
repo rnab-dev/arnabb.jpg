@@ -1,0 +1,262 @@
+/* components/hero/hero.css */
+
+/* ─── Section ──────────────────────────────────────────────────────── */
+.hero {
+  position: relative;
+  height: 100svh;          /* exactly one viewport — no excess 150svh gap */
+  min-height: 600px;
+  overflow: hidden;
+  background: #0b0b0b;
+  color: #f3f1eb;
+  isolation: isolate;
+}
+
+/* ─── Navigation ────────────────────────────────────────────────────── */
+.hero__navigation {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 24px var(--page-padding);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f3f1eb;
+  /* Initial: invisible, sitting slightly above final position */
+  opacity: 0;
+  transform: translateY(-10px);
+  transition:
+    opacity  0.8s var(--ease-editorial) 0.1s,
+    transform 0.8s var(--ease-editorial) 0.1s;
+}
+
+.hero--loaded .hero__navigation {
+  opacity: 0.65;
+  transform: translateY(0);
+}
+
+.hero__brand {
+  text-decoration: none;
+  color: inherit;
+}
+
+.hero__navigation-center {
+  opacity: 0.5;
+}
+
+.hero__menu {
+  justify-self: end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  opacity: 0.65;
+}
+
+/* ─── Side metadata marginalia ────────────────────────────────────────── */
+.hero__meta {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.3;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-editorial-ivory);
+  opacity: 0;
+  transition: opacity 0.9s var(--ease-editorial) 0.4s;
+}
+
+.hero__meta--left {
+  top: 15vh;
+  left: var(--page-padding);
+}
+
+.hero__meta--right {
+  bottom: 12vh;
+  right: 12vw;
+  align-items: flex-end;
+}
+
+.hero--loaded .hero__meta {
+  opacity: 0.38;
+}
+
+/* ─── The Photographic Object ─────────────────────────────────────────── */
+.hero__image-wrapper {
+  position: absolute;
+  /* Asymmetric center-right positioning */
+  top: 48%;
+  right: 15vw;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: min(34vw, 480px);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+}
+
+.hero__image {
+  opacity: 0;
+  transform: scale(0.97);
+  transition:
+    opacity 1.2s var(--ease-editorial),
+    transform 1.2s var(--ease-editorial);
+}
+
+.hero--loaded .hero__image {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ─── Typography Layers ─────────────────────────────────────────────── */
+.hero__title {
+  position: absolute;
+  font-family: var(--font-display);
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+  font-weight: 400;
+  color: var(--color-editorial-ivory);
+  white-space: nowrap;
+  pointer-events: none;
+  /* Initial load animation */
+  opacity: 0;
+  transform: translateY(30px);
+  transition:
+    opacity 1.0s var(--ease-editorial) 0.15s,
+    transform 1.0s var(--ease-editorial) 0.15s;
+}
+
+.hero--loaded .hero__title {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.hero__title--top {
+  /* TRAILS - primary large element, anchored left */
+  top: 30vh;
+  left: 6vw;
+  font-size: clamp(70px, 13vw, 190px);
+  z-index: 3;
+}
+
+.hero__title--middle {
+  /* OF - distinctly smaller connector */
+  top: 50vh;
+  left: 24vw;
+  font-size: clamp(30px, 4vw, 65px);
+  z-index: 5;
+  transition-delay: 0.15s;
+}
+
+.hero__title--bottom {
+  /* LIGHT - primary large element, extending right */
+  top: 60vh;
+  left: 32vw;
+  font-size: clamp(70px, 13vw, 190px);
+  z-index: 6;
+  transition-delay: 0.25s;
+}
+
+/* ─── Scroll indicator ──────────────────────────────────────────────── */
+.hero__scroll {
+  position: absolute;
+  left: var(--page-padding);
+  bottom: 28px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #f3f1eb;
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity  1s var(--ease-editorial) 800ms,
+    transform 1s var(--ease-editorial) 800ms;
+}
+
+.hero--loaded .hero__scroll {
+  opacity: 0.38;
+  transform: translateY(0);
+}
+
+.hero__scroll-arrow {
+  font-size: 15px;
+  animation: hero-scroll-arrow 5s var(--ease-smooth) infinite;
+}
+
+@keyframes hero-scroll-arrow {
+  0%,  100% { transform: translateY(0); }
+  50%        { transform: translateY(4px); }
+}
+
+/* ─── Mobile ────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .hero__navigation {
+    padding-top: 18px;
+    padding-bottom: 18px;
+  }
+
+  .hero__navigation-center {
+    display: none;
+  }
+
+  .hero__meta--left {
+    top: 14vh;
+    left: var(--page-padding);
+  }
+
+  .hero__meta--right {
+    top: 14vh;
+    right: var(--page-padding);
+    align-items: flex-end;
+    bottom: auto; /* override desktop bottom */
+  }
+
+  .hero__image-wrapper {
+    top: 50%;
+    right: 50%;
+    transform: translate(50%, -50%);
+    width: 60vw;
+  }
+
+  .hero__title--top {
+    top: 25vh;
+    left: var(--page-padding);
+    font-size: clamp(50px, 16vw, 90px);
+  }
+
+  .hero__title--middle {
+    top: 38vh;
+    left: 18vw;
+    font-size: clamp(24px, 5vw, 40px);
+  }
+
+  .hero__title--bottom {
+    top: 48vh;
+    left: 20vw;
+    font-size: clamp(50px, 16vw, 90px);
+    bottom: auto; /* override desktop */
+  }
+
+  .hero__scroll {
+    left: 50%;
+    transform: translate(-50%, 10px);
+  }
+
+  .hero--loaded .hero__scroll {
+    transform: translate(-50%, 0);
+  }
+}
