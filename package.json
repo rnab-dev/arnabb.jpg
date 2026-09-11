@@ -2,9 +2,12 @@
   "dependencies": {
     "@studio-freight/lenis": "^1.0.42",
     "@tailwindcss/postcss": "^4.3.3",
+    "bcryptjs": "^3.0.3",
+    "cloudinary": "^2.11.0",
     "clsx": "^2.1.1",
     "gsap": "^3.15.0",
     "lenis": "^1.3.26",
+    "mongoose": "^9.9.5",
     "motion": "^13.2.0",
     "next": "^16.3.4",
     "react": "^19.2.8",
@@ -16,11 +19,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "migrate:photos": "tsx --env-file=.env.local scripts/migrate-photos.ts",
+    "create:admin": "tsx --env-file=.env.local scripts/create-admin.ts"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/node": "26.5.0",
     "@types/react": "19.2.18",
+    "dotenv": "^17.4.2",
+    "tsx": "^4.23.13",
     "typescript": "7.0.2"
   }
 }

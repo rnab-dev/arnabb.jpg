@@ -1,0 +1,124 @@
+/* app/information/information.css */
+
+.info-page {
+  min-height: 100vh;
+  padding: 15vh 0 10vh;
+  transition: background-color 0.8s ease;
+  color: var(--color-paper);
+}
+
+.info-header {
+  grid-column: 1 / span 12;
+  margin-bottom: 10vh;
+  border-bottom: 1px solid rgba(243, 241, 235, 0.2);
+  padding-bottom: var(--space-4);
+}
+
+.info-title {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 5vw, 64px);
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.info-section {
+  grid-column: 1 / span 12;
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), 1fr);
+  gap: var(--grid-gap);
+  margin-bottom: 8vh;
+}
+
+.info-section-title {
+  grid-column: 1 / span 3;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(243, 241, 235, 0.6);
+  padding-top: var(--space-2);
+}
+
+.info-section-content {
+  grid-column: 4 / span 6;
+  font-size: clamp(15px, 1.1vw, 18px);
+  line-height: 1.7;
+}
+
+.info-section-content p {
+  margin-bottom: var(--space-4);
+  opacity: 0.9;
+}
+
+.info-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.info-list li {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px dotted rgba(243, 241, 235, 0.2);
+  padding-bottom: var(--space-2);
+}
+
+.info-link {
+  color: var(--color-paper);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(243, 241, 235, 0.3);
+  transition: border-color 0.3s ease;
+}
+
+.info-link:hover {
+  border-color: var(--color-paper);
+}
+
+.info-image-full {
+  grid-column: 1 / span 12;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  margin-bottom: 12vh;
+  margin-top: 8vh;
+}
+
+.info-image-split {
+  grid-column: 7 / span 6;
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  margin-bottom: 8vh;
+}
+
+.info-image {
+  object-fit: cover;
+}
+
+@media (max-width: 1024px) {
+  .info-section-content {
+    grid-column: 4 / span 8;
+  }
+}
+
+@media (max-width: 768px) {
+  .info-page {
+    padding-top: 12vh;
+  }
+  .info-section-title, .info-section-content {
+    grid-column: 1 / span 4;
+  }
+  .info-section-title {
+    margin-bottom: var(--space-4);
+  }
+  .info-section {
+    margin-bottom: 6vh;
+  }
+  .info-image-full, .info-image-split {
+    grid-column: 1 / span 4;
+  }
+}

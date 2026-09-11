@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { gsap } from "gsap";
+import RouteTheme from "../../components/theme/RouteTheme";
 import Footer from "../../components/navigation/Footer";
 import "./contact.css";
 
@@ -10,14 +11,6 @@ export default function ContactPage() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    
-    // Yellow Theme
-    const bgColor = "#F4D928";
-    const textColor = "#111111";
-    
-    document.body.style.backgroundColor = bgColor;
-    document.body.style.setProperty("--nav-color", textColor);
-    document.documentElement.style.backgroundColor = bgColor;
 
     const ctx = gsap.context(() => {
       gsap.fromTo(".reveal-up", 
@@ -28,13 +21,13 @@ export default function ContactPage() {
 
     return () => {
       ctx.revert();
-      document.body.style.backgroundColor = "";
-      document.documentElement.style.backgroundColor = "";
     };
   }, []);
 
   return (
-    <main className="contact-page" ref={mainRef}>
+    <>
+      <RouteTheme bg="#F4D928" nav="#111111" />
+      <main className="contact-page" ref={mainRef}>
       <div className="editorial-container contact-content">
         <div className="editorial-grid">
           
@@ -59,5 +52,6 @@ export default function ContactPage() {
       </div>
       <Footer />
     </main>
+    </>
   );
 }

@@ -1,0 +1,216 @@
+/* app/trails/[slug]/trail-page.css */
+
+.trail-page {
+  min-height: 100vh;
+  padding-top: var(--space-24);
+  padding-bottom: var(--space-24);
+  background-color: var(--color-editorial-ivory);
+}
+
+/* --- 1. OPENING --- */
+.trail-page-header {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--space-12);
+}
+
+.trail-meta-row {
+  display: flex;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.trail-hero-wrap {
+  grid-column: 1 / -1;
+  position: relative;
+  width: 100%;
+  background-color: var(--color-paper-soft);
+  margin-bottom: var(--space-16);
+  overflow: hidden;
+}
+
+.trail-hero-wrap[data-orientation="portrait-tall"] { aspect-ratio: 3 / 4; }
+.trail-hero-wrap[data-orientation="portrait"] { aspect-ratio: 4 / 5; }
+.trail-hero-wrap[data-orientation="landscape"] { aspect-ratio: 16 / 9; }
+
+.trail-hero-image {
+  object-fit: cover;
+}
+
+.trail-intro {
+  grid-column: 3 / span 8;
+  text-align: center;
+  margin-bottom: var(--space-32);
+}
+
+.trail-intro p {
+  margin: 0 auto;
+  font-size: clamp(18px, 2vw, 24px);
+}
+
+/* --- SECTIONS --- */
+.trail-section {
+  grid-column: 1 / -1;
+  margin-bottom: var(--space-32);
+}
+
+.trail-rule {
+  border: 0;
+  height: 1px;
+  background-image: linear-gradient(to right, var(--color-line) 50%, transparent 50%);
+  background-size: 8px 1px;
+  background-repeat: repeat-x;
+  margin: 0 0 var(--space-12) 0;
+  width: 100%;
+}
+
+.trail-section .editorial-headline {
+  margin-bottom: var(--space-12);
+}
+
+/* --- 2. THE JOURNEY --- */
+.trail-journey-content {
+  max-width: 65ch;
+  margin: 0 auto;
+}
+
+/* --- 3. PHOTOGRAPHIC SEQUENCE --- */
+.photo-sequence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-32);
+}
+
+.photo-block {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.photo-block-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.photo-block-caption {
+  margin-top: var(--space-4);
+  text-align: right;
+}
+
+.photo-block-image-wrap {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--color-paper-soft);
+}
+
+.photo-block-image-wrap[data-orientation="portrait-tall"] { aspect-ratio: 3 / 4; }
+.photo-block-image-wrap[data-orientation="portrait"] { aspect-ratio: 4 / 5; }
+.photo-block-image-wrap[data-orientation="landscape"] { aspect-ratio: 4 / 3; }
+
+.photo-block-image {
+  object-fit: cover;
+}
+
+/* Asymmetric alignments */
+.photo-block--large {
+  align-self: center;
+  width: 100%;
+}
+
+.photo-block--left {
+  align-self: flex-start;
+  width: 60%;
+}
+
+.photo-block--right {
+  align-self: flex-end;
+  width: 50%;
+}
+
+/* --- 4. FIELD NOTES --- */
+.field-notes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-16);
+}
+
+.field-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.field-note-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.field-note-list li {
+  margin-bottom: var(--space-2);
+}
+
+/* --- 5. OBSERVATIONS --- */
+.observations-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  max-width: 65ch;
+}
+
+.observation-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* --- 6. ENDING --- */
+.trail-page-footer {
+  grid-column: 1 / -1;
+  text-align: center;
+  margin-top: var(--space-32);
+}
+
+.trail-page-back {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--color-ink);
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.trail-page-back:hover {
+  text-decoration: underline;
+}
+
+/* --- RESPONSIVE --- */
+@media (max-width: 1024px) {
+  .photo-block--left { width: 75%; }
+  .photo-block--right { width: 65%; }
+}
+
+@media (max-width: 768px) {
+  .trail-page {
+    padding-top: var(--space-16);
+    padding-bottom: var(--space-16);
+  }
+
+  .trail-intro {
+    grid-column: 1 / -1;
+  }
+
+  .field-notes-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-12);
+  }
+
+  .photo-block--left,
+  .photo-block--right {
+    width: 100%;
+    align-self: stretch;
+  }
+}

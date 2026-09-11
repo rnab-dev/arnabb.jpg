@@ -58,12 +58,12 @@ export function initHeroScroll() {
     tl.fromTo(
       ".hero__title--top",
       { y: 0, x: 0, color: "#F1EFE8", opacity: 1 },
-      { 
-        y: isMobile ? "-10vh" : "-12vh", 
-        x: "-4vw", 
+      {
+        y: isMobile ? "-10vh" : "-12vh",
+        x: "-4vw",
         color: "#111111",
         opacity: 0,
-        ease: "power1.inOut" 
+        ease: "power1.inOut"
       },
       0
     );
@@ -72,12 +72,12 @@ export function initHeroScroll() {
     tl.fromTo(
       ".hero__title--middle",
       { y: 0, x: 0, color: "#F1EFE8", opacity: 1 },
-      { 
-        y: isMobile ? "-12vh" : "-16vh", 
-        x: "2vw", 
+      {
+        y: isMobile ? "-12vh" : "-16vh",
+        x: "2vw",
         color: "#111111",
         opacity: 0,
-        ease: "power1.inOut" 
+        ease: "power1.inOut"
       },
       0
     );
@@ -86,12 +86,12 @@ export function initHeroScroll() {
     tl.fromTo(
       ".hero__title--bottom",
       { y: 0, x: 0, color: "#F1EFE8", opacity: 1 },
-      { 
-        y: isMobile ? "-15vh" : "-22vh", 
-        x: "6vw", 
+      {
+        y: isMobile ? "-15vh" : "-22vh",
+        x: "6vw",
         color: "#111111",
         opacity: 0,
-        ease: "power2.in" 
+        ease: "power2.in"
       },
       0
     );

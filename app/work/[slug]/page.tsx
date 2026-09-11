@@ -7,12 +7,13 @@ import { notFound } from "next/navigation";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { getProjectBySlug, THEME_BG, StoryBlock } from "../../../lib/data/projects";
+import RouteTheme from "../../../components/theme/RouteTheme";
 import "./project-page.css";
 
 interface Props {
-  params: {
+  params: Promise<{
     slug: string;
-  };
+  }>;
 }
 
 // ─── STORY BLOCK RENDERER ───
@@ -176,7 +177,8 @@ const StoryBlockRenderer = ({ block, index }: { block: StoryBlock; index: number
 };
 
 export default function ProjectPage({ params }: Props) {
-  const project = getProjectBySlug(params.slug);
+  const resolvedParams = React.use(params);
+  const project = getProjectBySlug(resolvedParams.slug);
   const mainRef = useRef<HTMLElement>(null);
 
   if (!project) {
@@ -186,22 +188,10 @@ export default function ProjectPage({ params }: Props) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      document.body.style.backgroundColor = THEME_BG[project.theme];
-      const textColor = project.theme === "black" ? "#f3f1eb" : "#111111";
-      document.body.style.setProperty("--nav-color", textColor);
-      document.documentElement.style.backgroundColor = THEME_BG[project.theme];
       return;
     }
 
     gsap.registerPlugin(ScrollTrigger);
-
-    // 1. Establish Theme cleanly on mount
-    const bgColor = THEME_BG[project.theme];
-    const textColor = project.theme === "black" ? "#f3f1eb" : "#111111";
-    
-    document.body.style.backgroundColor = bgColor;
-    document.body.style.setProperty("--nav-color", textColor);
-    document.documentElement.style.backgroundColor = bgColor;
 
     // 2. Setup Animations
     const ctx = gsap.context(() => {
@@ -257,13 +247,13 @@ export default function ProjectPage({ params }: Props) {
 
     return () => {
       ctx.revert();
-      document.body.style.backgroundColor = "";
-      document.documentElement.style.backgroundColor = "";
     };
   }, [project.theme]);
 
   return (
-    <main className="project-page" ref={mainRef}>
+    <>
+      <RouteTheme theme={project.theme as any} />
+      <main className="project-page" ref={mainRef}>
       <div className="editorial-container">
         <div className="editorial-grid">
           
@@ -325,5 +315,6 @@ export default function ProjectPage({ params }: Props) {
         </div>
       </div>
     </main>
+    </>
   );
 }

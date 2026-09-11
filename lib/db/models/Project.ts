@@ -1,0 +1,55 @@
+import mongoose, { Schema, Document, Model } from "mongoose";
+
+export interface IProject extends Document {
+  slug: string;
+  label: string;
+  title: string;
+  year: string;
+  category: string;
+  location: string;
+  description: string;
+  tags: string[];
+  theme: "ivory" | "gray" | "black" | "ochre";
+  status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  publishedAt?: Date;
+  primary: mongoose.Types.ObjectId;
+  secondaries: mongoose.Types.ObjectId[];
+  storyBlocks: any[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const ProjectSchema = new Schema<IProject>(
+  {
+    slug: { type: String, required: true, unique: true },
+    label: { type: String, required: true },
+    title: { type: String, required: true },
+    year: { type: String, required: true },
+    category: { type: String, required: true },
+    location: { type: String, required: true },
+    description: { type: String, required: true },
+    tags: { type: [String], required: true },
+    theme: {
+      type: String,
+      enum: ["ivory", "gray", "black", "ochre"],
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: ["DRAFT", "PUBLISHED", "ARCHIVED"],
+      default: "DRAFT",
+    },
+    publishedAt: { type: Date, default: null },
+    primary: { type: Schema.Types.ObjectId, ref: "Photo", required: true },
+    secondaries: [{ type: Schema.Types.ObjectId, ref: "Photo" }],
+    storyBlocks: { type: Schema.Types.Mixed, default: [] },
+  },
+  { timestamps: true }
+);
+
+ProjectSchema.index({ status: 1 });
+
+const Project: Model<IProject> =
+  mongoose.models.Project || mongoose.model<IProject>("Project", ProjectSchema);
+
+export default Project;

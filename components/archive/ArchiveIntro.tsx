@@ -1,25 +1,28 @@
 "use client";
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import Image from "next/image";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import "./archive-intro.css";
 
 export default function ArchiveIntro() {
+  const mainRef = useRef<HTMLElement>(null);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     
     gsap.registerPlugin(ScrollTrigger);
 
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: ".archive-intro",
-        start: "top 75%",
-        end: "bottom top",
-        toggleActions: "play none none reverse",
-      },
-    });
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: ".archive-intro",
+          start: "top 75%",
+          end: "bottom top",
+          toggleActions: "play none none reverse",
+        },
+      });
 
     // 1. Reveal Label
     tl.to(".intro-reveal-label", {
@@ -66,16 +69,15 @@ export default function ArchiveIntro() {
       duration: 0.8,
       ease: "power2.out",
     }, 0.4);
+    }, mainRef);
 
     return () => {
-      ScrollTrigger.getAll().forEach(st => {
-        if (st.vars.trigger === ".archive-intro") st.kill();
-      });
+      ctx.revert();
     };
   }, []);
 
   return (
-    <section className="archive-intro">
+    <section className="archive-intro" ref={mainRef}>
       <div className="editorial-container">
         <div className="editorial-grid intro-grid">
           

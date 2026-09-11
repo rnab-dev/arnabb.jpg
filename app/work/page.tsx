@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { getAllProjects } from "../../lib/data/projects";
+import RouteTheme from "../../components/theme/RouteTheme";
 import Footer from "../../components/navigation/Footer";
 import "./work-index.css";
 
@@ -11,13 +12,13 @@ export default function WorkIndexPage() {
   const projects = getAllProjects();
 
   useEffect(() => {
-    // Cleanly establish theme for this route on mount
-    document.body.style.setProperty("--nav-color", "#111111");
-    document.body.style.backgroundColor = "var(--color-editorial-ivory)";
+    // Other client-side init if needed
   }, []);
 
   return (
-    <main className="work-index">
+    <>
+      <RouteTheme theme="ivory" />
+      <main className="work-index">
       <div className="editorial-container">
         <div className="editorial-grid">
           
@@ -50,5 +51,6 @@ export default function WorkIndexPage() {
       </div>
       <Footer />
     </main>
+    </>
   );
 }

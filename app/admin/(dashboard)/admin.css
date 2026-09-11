@@ -1,0 +1,110 @@
+.admin-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-background, #fdfdfc);
+  color: var(--color-foreground, #1a1a1a);
+  font-family: var(--font-secondary, sans-serif);
+}
+
+.admin-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-8);
+  border-bottom: 1px solid var(--color-border, #e5e5e5);
+  background-color: var(--color-surface, #ffffff);
+}
+
+.admin-nav-brand a {
+  font-family: var(--font-primary, serif);
+  font-size: 18px;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--color-foreground, #1a1a1a);
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.admin-badge {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  background-color: var(--color-foreground, #1a1a1a);
+  color: var(--color-background, #fdfdfc);
+  padding: 2px 6px;
+  border-radius: 2px;
+}
+
+.admin-nav-links {
+  display: flex;
+  gap: var(--space-6);
+}
+
+.admin-nav-link {
+  font-size: 13px;
+  text-decoration: none;
+  color: var(--color-muted, #737373);
+  transition: color 0.2s ease;
+}
+
+.admin-nav-link:hover, .admin-nav-link.active {
+  color: var(--color-foreground, #1a1a1a);
+}
+
+.admin-nav-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.admin-user-email {
+  font-size: 13px;
+  color: var(--color-muted, #737373);
+  font-family: var(--font-mono, monospace);
+}
+
+.admin-logout-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 13px;
+  color: var(--color-foreground, #1a1a1a);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.admin-main {
+  flex: 1;
+  padding: var(--space-8);
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.admin-dashboard-title {
+  font-family: var(--font-primary, serif);
+  font-size: 32px;
+  font-weight: 500;
+  margin-bottom: var(--space-2);
+}
+
+.admin-dashboard-subtitle {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--color-muted, #737373);
+  margin-bottom: var(--space-8);
+}
+
+/* Optional responsive tweaks */
+@media (max-width: 768px) {
+  .admin-nav {
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+}

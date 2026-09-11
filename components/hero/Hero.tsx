@@ -49,7 +49,7 @@ export default function Hero() {
           priority
           className="hero__image"
           style={{ objectFit: "cover", objectPosition: "center top" }}
-          sizes="(max-width: 768px) 55vw, min(34vw, 480px)"
+          sizes="(max-width: 768px) 78vw, min(34vw, 480px)"
         />
       </div>
 
