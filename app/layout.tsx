@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Playfair_Display, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import SmoothScroll from "../components/motion/SmoothScroll";
+
 
 import Navigation from "../components/navigation/Navigation";
 
@@ -31,7 +31,7 @@ export default function RootLayout({
     <html lang="en" className={`${playfair.variable} ${jetbrainsMono.variable}`}>
       <body>
         <Navigation />
-        <SmoothScroll>{children}</SmoothScroll>
+        {children}
       </body>
     </html>
   );

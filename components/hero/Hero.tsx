@@ -1,75 +1,24 @@
-// components/hero/Hero.tsx
-"use client";
-
-import { useEffect, useState } from "react";
 import Image from "next/image";
-import { initHeroScroll } from "../../lib/animations/heroScroll";
+import Link from "next/link";
+import Opening from "./Opening";
 import "./hero.css";
 
 export default function Hero() {
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    setLoaded(true);
-    const cleanup = initHeroScroll();
-    return () => {
-      if (cleanup) cleanup();
-    };
-  }, []);
-
   return (
-    <section
-      className={`hero${loaded ? " hero--loaded" : ""}`}
-      aria-label="Introduction"
-    >
-      {/* ── Asymmetric Metadata Marginalia ── */}
-      <div className="hero__meta hero__meta--left">
-        <span>VISUAL ARCHIVE</span>
-        <span>INDIA</span>
+    <section className="hero" aria-labelledby="hero-title">
+      <div className="hero__room">
+        <div className="hero__identity">
+          <p className="hero__eyebrow">An independent photography archive</p>
+          <h1 id="hero-title">TRAILS<span className="hero__connector">OF</span><span>LIGHT</span></h1>
+          <Link className="hero__work" href="/work">Selected works <span aria-hidden="true">↗</span></Link>
+        </div>
+        <figure className="hero__portrait">
+          <Image id="hero-photograph" src="/images/portfolio/IMG_2494.JPG" alt="A dark architectural arch frames a pale monument, open sky and a bird in flight." width={2923} height={3711} sizes="(max-width: 600px) 88vw, (max-width: 900px) 65vw, 40vw" loading="eager" fetchPriority="high" className="hero__image" />
+          <figcaption>TRAILS OF LIGHT <span>Photographic studies</span></figcaption>
+        </figure>
+        <Opening />
       </div>
-
-      <div className="hero__meta hero__meta--right">
-        <span>2026</span>
-        <span>01 / 01</span>
-      </div>
-
-      {/* ── Top Typography: TRAILS ── */}
-      {/* Positioned high, left-aligned, pushed partially behind the image */}
-      <div className="hero__title hero__title--top">
-        TRAILS
-      </div>
-
-      {/* ── The Photographic Object ── */}
-      {/* Positioned center-right, narrow portrait, acting as the visual anchor */}
-      <div className="hero__image-wrapper">
-        <Image
-          src="/images/portfolio/IMG_2227.jpg"
-          alt="Featured photograph — Trails of Light"
-          fill
-          priority
-          className="hero__image"
-          style={{ objectFit: "cover", objectPosition: "center top" }}
-          sizes="(max-width: 768px) 78vw, min(34vw, 480px)"
-        />
-      </div>
-
-      {/* ── Middle Typography: OF ── */}
-      {/* Acts as a much smaller connector */}
-      <div className="hero__title hero__title--middle">
-        OF
-      </div>
-
-      {/* ── Bottom Typography: LIGHT ── */}
-      {/* Positioned lower, extending toward the right */}
-      <div className="hero__title hero__title--bottom">
-        LIGHT
-      </div>
-
-      {/* ── Scroll indicator ── */}
-      <div className="hero__scroll">
-        <span>SCROLL TO EXPLORE</span>
-        <span className="hero__scroll-arrow">↓</span>
-      </div>
+      <div className="hero__threshold"><span>Places, people & light</span><a href="#archive-introduction">Explore the archive <span aria-hidden="true">↓</span></a></div>
     </section>
   );
 }

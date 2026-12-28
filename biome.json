@@ -18,7 +18,6 @@
   },
   "linter": {
     "enabled": true,
-    "preset": "recommended",
     "rules": {
       "a11y": {
         "recommended": true

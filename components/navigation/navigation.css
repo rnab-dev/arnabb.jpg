@@ -21,9 +21,7 @@
   mix-blend-mode: normal;
   
   /* Initial entrance */
-  opacity: 0;
-  transform: translateY(-10px);
-  animation: nav-reveal 1s var(--ease-editorial) 0.1s forwards;
+  opacity: 1;
   pointer-events: none; /* Empty grid areas allow clicks to pass through */
 }
 
@@ -493,3 +491,9 @@
     transform: none !important;
   }
 }
+
+/* Explicit grid placement keeps Menu at the right when the centre label is absent. */
+.global-nav__menu { grid-column:3; }
+.global-nav { padding-top:max(12px,env(safe-area-inset-top)); }
+.menu-overlay { padding-bottom:env(safe-area-inset-bottom); }
+@media(prefers-reduced-motion:reduce) { .menu-overlay,.menu-nav-link { transition:none; } }

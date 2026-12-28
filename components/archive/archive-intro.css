@@ -82,17 +82,17 @@
 /* These elements are hidden initially; GSAP animates them in */
 .intro-reveal-text,
 .intro-reveal-meta {
-  opacity: 0;
-  transform: translateY(40px);
+  opacity: 1;
+  transform: none;
 }
 
 .intro-reveal-image-frame {
-  opacity: 0;
-  transform: translateY(60px);
+  opacity: 1;
+  transform: none;
 }
 
 .intro-image {
-  transform: scale(1.05);
+  transform: none;
 }
 
 /* ─── Mobile Adjustments ─── */
