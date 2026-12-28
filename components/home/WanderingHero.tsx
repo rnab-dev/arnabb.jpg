@@ -188,7 +188,7 @@ export default function WanderingHero({ photos }: { photos: Photo[] }) {
     <section className="we-hero" aria-labelledby="we-hero-title">
       <div className="we-hero-stage">
         <div className="we-hero-heading" ref={headingRef}>
-          <p className="we-index">A personal visual archive</p>
+          <p className="we-index publication-label">A personal visual archive</p>
           <h1 id="we-hero-title">
             TRAILS <em>OF</em> LIGHT<span>.</span>
           </h1>

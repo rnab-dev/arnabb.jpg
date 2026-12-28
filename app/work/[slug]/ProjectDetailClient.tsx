@@ -7,6 +7,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Project, StoryBlock } from "../../../lib/data/projects";
 import RouteTheme from "../../../components/theme/RouteTheme";
+import Footer from "../../../components/navigation/Footer";
 import "./project-page.css";
 
 // ─── STORY BLOCK RENDERER ───
@@ -303,6 +304,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
           </div>
         </div>
       </main>
+      <Footer />
     </>
   );
 }

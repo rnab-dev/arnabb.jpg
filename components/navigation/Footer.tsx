@@ -1,106 +1,28 @@
-"use client";
-
-import React, { useCallback } from "react";
 import Link from "next/link";
 import "./footer.css";
 
-const EXPLORE_LINKS = [
+const links = [
   { label: "Selected Works", href: "/work" },
+  { label: "Archive", href: "/archive" },
   { label: "Trails", href: "/trails" },
   { label: "Journal", href: "/journal" },
-  { label: "Archive", href: "/archive" },
-];
-
-const INFO_LINKS = [
   { label: "About", href: "/about" },
   { label: "Information", href: "/information" },
   { label: "Contact", href: "/contact" },
 ];
 
 export default function Footer() {
-  const currentYear = new Date().getFullYear();
-
-  const handleScrollToTop = useCallback(() => {
-    if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }, []);
-
-  return (
-    <footer className="editorial-footer" aria-label="Site Footer">
-      <div className="editorial-container">
-        
-        {/* Main Footer Grid */}
-        <div className="footer-grid">
-          
-          {/* Section A — Brand Identity */}
-          <div className="footer-brand">
-            <Link href="/" className="footer-brand-title" aria-label="Trails of Light Home">
-              TRAILS OF LIGHT
-            </Link>
-            <p className="footer-brand-description">
-              An independent photographic archive and visual journal.
-            </p>
-            <div className="footer-brand-meta">
-              <span>EST. {currentYear}</span>
-              <span className="footer-meta-sep" aria-hidden="true">&bull;</span>
-              <span>INDIA</span>
-            </div>
-          </div>
-
-          {/* Section B — Navigation Groups */}
-          <div className="footer-nav-groups">
-            
-            {/* Group 1: Explore */}
-            <div className="footer-nav-col">
-              <h3 className="footer-nav-heading">EXPLORE</h3>
-              <ul className="footer-nav-list">
-                {EXPLORE_LINKS.map((link) => (
-                  <li key={link.href}>
-                    <Link href={link.href} className="footer-nav-link">
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Group 2: Information */}
-            <div className="footer-nav-col">
-              <h3 className="footer-nav-heading">INFORMATION</h3>
-              <ul className="footer-nav-list">
-                {INFO_LINKS.map((link) => (
-                  <li key={link.href}>
-                    <Link href={link.href} className="footer-nav-link">
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-          </div>
-
-        </div>
-
-        {/* Section C — Footer Closing Line */}
-        <div className="footer-closing-line">
-          <p className="footer-copyright">
-            &copy; {currentYear} TRAILS OF LIGHT. ALL RIGHTS RESERVED.
-          </p>
-
-          <button
-            type="button"
-            className="footer-back-to-top"
-            onClick={handleScrollToTop}
-            aria-label="Back to top of page"
-          >
-            <span>BACK TO TOP</span>
-            <span className="footer-arrow-icon" aria-hidden="true">&uarr;</span>
-          </button>
-        </div>
-
+  return <footer className="editorial-footer">
+    <div className="publication-container footer-shell">
+      <div className="footer-intro">
+        <Link href="/" className="footer-brand" aria-label="Trails of Light, home"><span className="footer-brand__symbol" aria-hidden="true">✳</span><span>TRAILS<br />OF LIGHT</span></Link>
+        <p>An independent photographic archive of places, people, light and ordinary moments.</p>
       </div>
-    </footer>
-  );
+      <nav className="footer-nav" aria-label="Footer pages">
+        {links.map(link => <Link key={link.href} href={link.href}>{link.label} <span aria-hidden="true">↗</span></Link>)}
+      </nav>
+      <div className="footer-contact"><a href="mailto:its.arnova@gmail.com">Email ↗</a><a href="https://www.instagram.com/arnabb.jpg/" target="_blank" rel="noopener noreferrer">Instagram ↗</a></div>
+      <div className="footer-bottom"><span>TRAILS OF LIGHT / VISUAL ARCHIVE</span><a href="#top">Back to top ↑</a></div>
+    </div>
+  </footer>;
 }

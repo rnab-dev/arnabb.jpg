@@ -1,0 +1,111 @@
+/* Public publication language. The admin shell keeps its own typography and palette. */
+body:has(.global-nav) {
+  --color-paper: #f1efe8;
+  --color-ink: #171715;
+  --color-ink-soft: #302e2a;
+  --color-muted: #625f59;
+  --color-line: rgba(23, 23, 21, 0.24);
+  --color-accent: #ae4f31;
+  --font-display: var(--font-space-grotesk), Arial, sans-serif;
+  --font-sans: var(--font-space-grotesk), Arial, sans-serif;
+  --font-italic: var(--font-instrument-serif), Georgia, serif;
+  --page-padding: clamp(20px, 4.5vw, 72px);
+  background: var(--page-bg, var(--color-paper));
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+html:has(.global-nav) { scrollbar-gutter: stable; }
+
+body:has(.global-nav) :is(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+body:has(.global-nav) :is(.editorial-title, .editorial-headline) {
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+
+body:has(.global-nav) .editorial-meta {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+}
+
+.publication-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.publication-kicker {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid currentColor;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.3;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.publication-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 0;
+  border-bottom: 1px solid currentColor;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.publication-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.publication-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(48px, 7vw, 110px);
+  letter-spacing: -0.065em;
+  line-height: 0.95;
+}
+
+.publication-display em { font-family: var(--font-italic); font-weight: 400; }
+.publication-reading { max-width: 42ch; font-family: var(--font-sans); font-size: clamp(16px, 1.35vw, 21px); line-height: 1.5; }
+.publication-container { width: min(100% - 9vw, 1650px); margin-inline: auto; }
+.publication-dark { background: #171715; color: #f1efe8; }
+.publication-paper { background: #f1efe8; color: #171715; }
+
+/* One brief page arrival, with visible HTML throughout and native scrolling. */
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.global-nav) main:not(.wandering-home):not(.editorial-admin-main) {
+    animation: publication-arrive 380ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+  @keyframes publication-arrive {
+    from { opacity: .92; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@media (max-width: 768px) {
+  body:has(.global-nav) { --page-padding: 5vw; }
+  .publication-label, .publication-kicker { font-size: 10px; }
+  .publication-container { width: 90vw; }
+}

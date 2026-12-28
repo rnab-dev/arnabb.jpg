@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
-import localFont from "next/font/local";
 import type { Photo } from "../types";
 import {
   getAllPublishedPhotos,
@@ -13,20 +12,9 @@ import {
   getJournalEntryCoverPhoto,
 } from "../lib/data/queries";
 import WanderingHero from "../components/home/WanderingHero";
+import Footer from "../components/navigation/Footer";
 import "./home.css";
 
-const space = localFont({
-  src: "../assets/fonts/SpaceGrotesk.ttf",
-  variable: "--we-space",
-  display: "swap",
-  weight: "300 700",
-});
-const instrument = localFont({
-  src: "../assets/fonts/InstrumentSerif-Italic.ttf",
-  variable: "--we-instrument",
-  display: "swap",
-  style: "italic",
-});
 export const metadata: Metadata = {
   title: "Trails of Light — An independent photographic archive",
   description: "Photographs of places, people, light and ordinary moments.",
@@ -69,8 +57,9 @@ export default async function Home() {
     getPublishedTrails(),
     getPublishedJournalEntries(),
   ]);
-  const findPhoto = (filename: string) =>
-    photos.find((photo) => photo.filename?.toLowerCase().startsWith(filename.toLowerCase()));
+  // Published Cloudinary records use migration public IDs rather than original filenames.
+  const findPhoto = (asset: string) =>
+    photos.find((photo) => photo.id === `photo-${asset.slice(-4)}` || photo.filename?.toLowerCase().startsWith(asset.toLowerCase()));
   const heroPhotos = [findPhoto("IMG_2740"), findPhoto("IMG_3355"), findPhoto("IMG_2256")].filter(
     (photo): photo is Photo => Boolean(photo),
   );
@@ -97,11 +86,11 @@ export default async function Home() {
   const perspectiveNumber = journalNumber + Number(journal.length > 0);
 
   return (
-    <main className={`wandering-home ${space.variable} ${instrument.variable}`} id="top">
+    <main className="wandering-home">
       <WanderingHero photos={heroPhotos} />
       {sheetPhotos.length > 0 && (
         <section className="we-section we-looking" id="looking" aria-labelledby="looking-title">
-          <div className="we-kicker">
+          <div className="we-kicker publication-kicker">
             <span>01 / Looking</span>
             <span>Places · light · ordinary moments</span>
           </div>
@@ -127,14 +116,14 @@ export default async function Home() {
               />
             ))}
           </div>
-          <Link className="we-text-link" href="/archive">
+          <Link className="we-text-link publication-link" href="/archive">
             Enter the archive ↗
           </Link>
         </section>
       )}
       {projects.length > 0 && (
         <section className="we-section we-works" id="selected-works" aria-labelledby="works-title">
-          <div className="we-kicker">
+          <div className="we-kicker publication-kicker">
             <span>02 / Selected works</span>
             <span>Photographic studies</span>
           </div>
@@ -142,7 +131,7 @@ export default async function Home() {
             <h2 id="works-title">
               Ways of <em>seeing.</em>
             </h2>
-            <Link className="we-text-link" href="/work">
+            <Link className="we-text-link publication-link" href="/work">
               All selected works ↗
             </Link>
           </div>
@@ -150,14 +139,14 @@ export default async function Home() {
             {projects.slice(0, 3).map((project, index) => (
               <article className={`we-work we-work--${index + 1}`} key={project.slug}>
                 <div className="we-work-copy">
-                  <span className="we-index">
+                  <span className="we-index publication-label">
                     0{index + 1} / {project.category || "Photography"}
                   </span>
                   <h3>
                     <Link href={`/work/${project.slug}`}>{project.title}</Link>
                   </h3>
                   <p>{project.description}</p>
-                  <Link className="we-text-link" href={`/work/${project.slug}`}>
+                  <Link className="we-text-link publication-link" href={`/work/${project.slug}`}>
                     View the work ↗
                   </Link>
                 </div>
@@ -176,7 +165,7 @@ export default async function Home() {
       )}
       {trails.length > 0 && (
         <section className="we-section we-trails" id="trails" aria-labelledby="trails-title">
-          <div className="we-kicker">
+          <div className="we-kicker publication-kicker">
             <span>{String(trailsNumber).padStart(2, "0")} / Trails</span>
             <span>Journeys in photographs</span>
           </div>
@@ -188,7 +177,7 @@ export default async function Home() {
               const cover = trailCovers[index];
               return (
                 <Link className="we-trail" href={`/trails/${trail.slug}`} key={trail.id}>
-                  <span className="we-index">0{index + 1}</span>
+                  <span className="we-index publication-label">0{index + 1}</span>
                   <span className="we-trail-name">{trail.name}</span>
                   <span className="we-trail-place">
                     {[trail.location, trail.country].filter(Boolean).join(" · ")}
@@ -207,14 +196,14 @@ export default async function Home() {
               );
             })}
           </div>
-          <Link className="we-text-link" href="/trails">
+          <Link className="we-text-link publication-link" href="/trails">
             All trails ↗
           </Link>
         </section>
       )}
       {journal.length > 0 && (
         <section className="we-section we-journal" id="journal" aria-labelledby="journal-title">
-          <div className="we-kicker">
+          <div className="we-kicker publication-kicker">
             <span>{String(journalNumber).padStart(2, "0")} / Journal</span>
             <span>Words from the archive</span>
           </div>
@@ -227,12 +216,12 @@ export default async function Home() {
               return (
                 <article className="we-journal-entry" key={entry.id}>
                   <div>
-                    <span className="we-index">{entry.date || "Journal"}</span>
+                    <span className="we-index publication-label">{entry.date || "Journal"}</span>
                     <h3>
                       <Link href={`/journal/${entry.slug}`}>{entry.title}</Link>
                     </h3>
                     <p>{entry.excerpt}</p>
-                    <Link className="we-text-link" href={`/journal/${entry.slug}`}>
+                    <Link className="we-text-link publication-link" href={`/journal/${entry.slug}`}>
                       Read the journal entry ↗
                     </Link>
                   </div>
@@ -258,7 +247,7 @@ export default async function Home() {
         id="perspective"
         aria-labelledby="perspective-title"
       >
-        <div className="we-kicker">
+        <div className="we-kicker publication-kicker">
           <span>{String(perspectiveNumber).padStart(2, "0")} / The photographer</span>
           <span>A personal note</span>
         </div>
@@ -271,7 +260,7 @@ export default async function Home() {
             wall, a person walking past, the texture of a doorway, a strange coincidence, or an
             ordinary moment.
           </p>
-          <Link className="we-text-link" href="/about">
+          <Link className="we-text-link publication-link" href="/about">
             Read more about the photographer ↗
           </Link>
         </div>
@@ -289,29 +278,7 @@ export default async function Home() {
             />
           )}
         </div>
-        <footer className="we-footer">
-          <Link href="/" className="we-footer-brand">
-            <span aria-hidden="true">✳</span> TRAILS OF LIGHT
-          </Link>
-          <nav aria-label="Footer navigation">
-            <Link href="/work">Works</Link>
-            <Link href="/trails">Trails</Link>
-            <Link href="/journal">Journal</Link>
-            <Link href="/archive">Archive</Link>
-            <Link href="/about">About</Link>
-          </nav>
-          <div>
-            <a href="mailto:its.arnova@gmail.com">Email ↗</a>
-            <a
-              href="https://www.instagram.com/arnabb.jpg/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Instagram ↗
-            </a>
-            <a href="#top">Back to top ↑</a>
-          </div>
-        </footer>
+        <Footer />
       </section>
     </main>
   );
