@@ -25,6 +25,7 @@ const NAV_LINKS: NavLinkItem[] = [
 export default function Navigation() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const pathname = usePathname();
+  const isWanderingHome = pathname === "/";
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -120,13 +121,13 @@ export default function Navigation() {
   return (
     <>
       {/* Top Global Navigation Bar */}
-      <nav className="global-nav" aria-label="Main Navigation">
+      <nav className={`global-nav${isWanderingHome ? " global-nav--wandering" : ""}`} aria-label="Main Navigation">
         <Link href="/" className="global-nav__brand" aria-label="Trails of Light — Home">
-          TRAILS OF LIGHT
+          {isWanderingHome ? <><span className="global-nav__symbol" aria-hidden="true">✳</span><span>TRAILS<br />OF LIGHT</span></> : "TRAILS OF LIGHT"}
         </Link>
 
         <div className="global-nav__center" aria-hidden="true">
-          PHOTOGRAPHY
+          {isWanderingHome ? "An independent photographic archive" : "PHOTOGRAPHY"}
         </div>
 
         <button 
@@ -138,7 +139,7 @@ export default function Navigation() {
           aria-controls="global-menu-dialog"
           aria-label="Open navigation menu"
         >
-          MENU
+          {isWanderingHome ? <>Explore <span aria-hidden="true">↗</span></> : "MENU"}
         </button>
       </nav>
 
@@ -149,7 +150,7 @@ export default function Navigation() {
         role="dialog"
         aria-modal="true"
         aria-label="Site Navigation"
-        className={`menu-overlay ${isMenuOpen ? "is-open" : ""}`}
+        className={`menu-overlay${isWanderingHome ? " menu-overlay--wandering" : ""} ${isMenuOpen ? "is-open" : ""}`}
       >
         {/* Overlay Header Bar */}
         <header className="menu-overlay__header">
@@ -159,7 +160,7 @@ export default function Navigation() {
             onClick={closeMenu}
             aria-label="Trails of Light Home"
           >
-            TRAILS OF LIGHT
+            {isWanderingHome ? <><span className="global-nav__symbol" aria-hidden="true">✳</span><span>TRAILS<br />OF LIGHT</span></> : "TRAILS OF LIGHT"}
           </Link>
 
           <div className="menu-overlay__tag" aria-hidden="true">

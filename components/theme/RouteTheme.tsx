@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 
-type ThemeType = "black" | "ivory" | "gray" | "ochre" | "paper";
+type ThemeType = "black" | "ivory" | "gray" | "ochre" | "yellow" | "paper";
 
 export interface RouteThemeProps {
   theme?: ThemeType;
@@ -15,6 +15,7 @@ const THEME_MAP: Record<ThemeType, { bg: string; nav: string }> = {
   ivory: { bg: "var(--color-editorial-ivory)", nav: "#111111" },
   gray: { bg: "var(--color-editorial-gray)", nav: "#111111" },
   ochre: { bg: "var(--color-editorial-yellow)", nav: "#111111" },
+  yellow: { bg: "var(--color-editorial-yellow)", nav: "#111111" },
   paper: { bg: "var(--color-paper)", nav: "#111111" },
 };
 
