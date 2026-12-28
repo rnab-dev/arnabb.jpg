@@ -51,11 +51,18 @@
 }
 
 @media (max-width: 768px) {
+  .contact-page {
+    padding: 14vh 0 6vh;
+  }
+
   .contact-title {
+    font-size: clamp(38px, 11vw, 54px);
     margin-bottom: var(--space-16);
+    overflow-wrap: break-word;
+    word-break: normal;
   }
   
   .contact-details {
-    grid-column: 1 / span 12;
+    grid-column: 1 / -1;
   }
 }

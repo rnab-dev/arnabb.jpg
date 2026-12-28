@@ -13,7 +13,7 @@ export default function AboutPage() {
   const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !mainRef.current) return;
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
@@ -21,79 +21,90 @@ export default function AboutPage() {
 
     const ctx = gsap.context(() => {
       // Standard reveal up
-      gsap.fromTo(".reveal-up", {
-        opacity: 0,
-        y: 30
-      }, {
-        opacity: 1,
-        y: 0,
-        duration: 1.2,
-        stagger: 0.15,
-        ease: "power3.out",
-        scrollTrigger: {
-          trigger: ".about-page", // We use individual triggers via batching below, but initial ones need this
-          start: "top bottom",
-        }
-      });
-
-      gsap.utils.toArray(".reveal-up-scroll").forEach((elem: any) => {
-        gsap.fromTo(elem, {
+      const revealUps = mainRef.current?.querySelectorAll(".reveal-up");
+      if (revealUps && revealUps.length > 0) {
+        gsap.fromTo(revealUps, {
           opacity: 0,
           y: 30
         }, {
           opacity: 1,
           y: 0,
           duration: 1.2,
+          stagger: 0.15,
           ease: "power3.out",
           scrollTrigger: {
-            trigger: elem,
-            start: "top 90%",
-            toggleActions: "play none none none"
+            trigger: mainRef.current,
+            start: "top bottom",
           }
         });
-      });
+      }
+
+      const revealScrolls = mainRef.current?.querySelectorAll(".reveal-up-scroll");
+      if (revealScrolls && revealScrolls.length > 0) {
+        gsap.utils.toArray<HTMLElement>(revealScrolls).forEach((elem) => {
+          gsap.fromTo(elem, {
+            opacity: 0,
+            y: 30
+          }, {
+            opacity: 1,
+            y: 0,
+            duration: 1.2,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: elem,
+              start: "top 90%",
+              toggleActions: "play none none none"
+            }
+          });
+        });
+      }
 
       // Image clip reveals
-      const images = document.querySelectorAll(".reveal-clip");
-      images.forEach((imgWrap) => {
-        const img = imgWrap.querySelector("img");
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: imgWrap,
-            start: "top 85%",
-            toggleActions: "play none none none"
+      const images = mainRef.current?.querySelectorAll(".reveal-clip");
+      if (images && images.length > 0) {
+        images.forEach((imgWrap) => {
+          const img = imgWrap.querySelector("img");
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: imgWrap,
+              start: "top 85%",
+              toggleActions: "play none none none"
+            }
+          });
+
+          tl.fromTo(imgWrap, 
+            { clipPath: "inset(15% 0% 15% 0%)", opacity: 0 },
+            { clipPath: "inset(0% 0% 0% 0%)", opacity: 1, duration: 1.5, ease: "power3.inOut" }
+          );
+          
+          if (img) {
+            tl.fromTo(img,
+              { scale: 1.05 },
+              { scale: 1, duration: 1.5, ease: "power3.inOut" },
+              "<"
+            );
           }
         });
-
-        tl.fromTo(imgWrap, 
-          { clipPath: "inset(15% 0% 15% 0%)", opacity: 0 },
-          { clipPath: "inset(0% 0% 0% 0%)", opacity: 1, duration: 1.5, ease: "power3.inOut" }
-        );
-        
-        if (img) {
-          tl.fromTo(img,
-            { scale: 1.05 },
-            { scale: 1, duration: 1.5, ease: "power3.inOut" },
-            "<"
-          );
-        }
-      });
+      }
 
       // Horizontal rules
-      gsap.utils.toArray(".about-rule").forEach((rule: any) => {
-        gsap.fromTo(rule,
-          { scaleX: 0, transformOrigin: "left center" },
-          { 
-            scaleX: 1, 
-            duration: 1.5, 
-            ease: "power3.inOut",
-            scrollTrigger: {
-              trigger: rule,
-              start: "top 90%"
+      const rules = mainRef.current?.querySelectorAll(".about-rule");
+      if (rules && rules.length > 0) {
+        gsap.utils.toArray<HTMLElement>(rules).forEach((rule) => {
+          gsap.fromTo(rule,
+            { scaleX: 0, transformOrigin: "left center" },
+            { 
+              scaleX: 1, 
+              duration: 1.5, 
+              ease: "power3.inOut",
+              scrollTrigger: {
+                trigger: rule,
+                start: "top 90%"
+              }
             }
-          }
-        );
-      });
+          );
+        });
+      }
 
     }, mainRef);
 

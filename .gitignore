@@ -35,3 +35,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local visual audit artifacts & browser profiles
+/.audit/
+/audit-screenshots/

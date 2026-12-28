@@ -3,6 +3,9 @@
 import { requireAdmin } from "../../../../lib/auth/session";
 import { connectToDatabase } from "../../../../lib/db/mongoose";
 import PhotoModel from "../../../../lib/db/models/Photo";
+import ProjectModel from "../../../../lib/db/models/Project";
+import TrailModel from "../../../../lib/db/models/Trail";
+import JournalEntryModel from "../../../../lib/db/models/JournalEntry";
 import { deleteImage } from "../../../../lib/storage/cloudinary";
 import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
@@ -11,6 +14,154 @@ import mongoose from "mongoose";
 function isValidObjectId(id: string | null | undefined): boolean {
   if (!id) return false;
   return mongoose.Types.ObjectId.isValid(id);
+}
+
+export interface PhotoReference {
+  type: "PROJECT" | "TRAIL" | "JOURNAL";
+  id: string;
+  title: string;
+  slug: string;
+}
+
+/**
+ * Checks all content collections to determine if a photo is referenced.
+ */
+export async function getPhotoReferencesAction(id: string): Promise<PhotoReference[]> {
+  await requireAdmin();
+  if (!isValidObjectId(id)) return [];
+
+  await connectToDatabase();
+  const objId = new mongoose.Types.ObjectId(id);
+
+  const [projects, trails, journalEntries] = await Promise.all([
+    ProjectModel.find({
+      $or: [{ primary: objId }, { secondaries: objId }],
+    }).select("title label slug").lean(),
+
+    TrailModel.find({
+      photoIds: objId,
+    }).select("name slug").lean(),
+
+    JournalEntryModel.find({
+      $or: [{ coverImage: objId }, { relatedPhotoIds: objId }],
+    }).select("title slug").lean(),
+  ]);
+
+  const refs: PhotoReference[] = [];
+
+  projects.forEach((p: any) => {
+    refs.push({
+      type: "PROJECT",
+      id: p._id.toString(),
+      title: p.title || p.label || "Untitled Project",
+      slug: p.slug,
+    });
+  });
+
+  trails.forEach((t: any) => {
+    refs.push({
+      type: "TRAIL",
+      id: t._id.toString(),
+      title: t.name || "Untitled Trail",
+      slug: t.slug,
+    });
+  });
+
+  journalEntries.forEach((j: any) => {
+    refs.push({
+      type: "JOURNAL",
+      id: j._id.toString(),
+      title: j.title || "Untitled Journal Story",
+      slug: j.slug,
+    });
+  });
+
+  return refs;
+}
+
+/**
+ * Fetches all photos formatted specifically for the reusable Media Picker
+ */
+export async function getLibraryPhotosAction(options?: {
+  search?: string;
+  category?: string;
+  status?: string;
+}) {
+  await requireAdmin();
+  await connectToDatabase();
+
+  const query: any = {};
+
+  if (options?.status && options.status !== "ALL") {
+    query.status = options.status;
+  }
+
+  if (options?.category && options.category !== "ALL") {
+    query.category = options.category;
+  }
+
+  if (options?.search && options.search.trim()) {
+    const q = options.search.trim();
+    query.$or = [
+      { title: { $regex: q, $options: "i" } },
+      { slug: { $regex: q, $options: "i" } },
+      { filename: { $regex: q, $options: "i" } },
+    ];
+  }
+
+  const docs = await PhotoModel.find(query).sort({ createdAt: -1 }).lean();
+
+  return docs.map((p) => ({
+    _id: p._id.toString(),
+    slug: p.slug,
+    filename: p.filename,
+    src: p.src,
+    width: p.width,
+    height: p.height,
+    orientation: p.orientation || "landscape",
+    title: p.title || p.filename,
+    category: Array.isArray(p.category) ? p.category : [],
+    year: p.year || "",
+    status: p.status || "DRAFT",
+    alt: p.alt || p.title || "",
+  }));
+}
+
+/**
+ * Bulk updates publication status for multiple photographs
+ */
+export async function bulkUpdatePhotoStatusAction(
+  ids: string[],
+  status: "PUBLISHED" | "DRAFT" | "ARCHIVED"
+) {
+  await requireAdmin();
+  const validIds = ids.filter(isValidObjectId).map((id) => new mongoose.Types.ObjectId(id));
+  if (validIds.length === 0) {
+    return { error: "No valid photo IDs provided." };
+  }
+
+  await connectToDatabase();
+
+  const update: any = { status };
+  if (status === "PUBLISHED") {
+    update.publishedAt = new Date();
+  }
+
+  try {
+    const result = await PhotoModel.updateMany(
+      { _id: { $in: validIds } },
+      { $set: update }
+    );
+
+    revalidatePath("/admin/photos");
+    revalidatePath("/admin");
+    revalidatePath("/archive");
+
+    return { success: true, count: result.modifiedCount };
+  } catch (error) {
+    console.error("[BULK_UPDATE_PHOTO_STATUS_ERROR]", error);
+    return { error: "Failed to update selected photos." };
+  }
 }
 
 export async function createPhotoAction(data: any) {
@@ -56,6 +207,8 @@ export async function createPhotoAction(data: any) {
 
     const created = await PhotoModel.create(newDoc);
     revalidatePath("/admin/photos");
+    revalidatePath("/admin");
+    revalidatePath("/archive");
     return { success: true, id: created._id.toString() };
   } catch (error) {
     console.error("[CREATE_PHOTO_ERROR]", error);
@@ -123,7 +276,6 @@ export async function updatePhotoAction(id: string, data: any) {
     await PhotoModel.updateOne({ _id: id }, { $set: updateDoc });
   } catch (error) {
     console.error("[UPDATE_PHOTO_ERROR]", error);
-    // As requested: if DB update fails, attempt to delete the newly uploaded Cloudinary asset if it was a replacement
     if (isImageReplaced && data.filename) {
       try {
         await deleteImage(data.filename);
@@ -134,7 +286,7 @@ export async function updatePhotoAction(id: string, data: any) {
     return { error: "Failed to update database." };
   }
 
-  // DB update succeeded. Now safely delete old Cloudinary asset if replaced.
+  // DB update succeeded. Safely delete old Cloudinary asset if replaced.
   if (isImageReplaced && existingPhoto.filename) {
     try {
       await deleteImage(existingPhoto.filename);
@@ -145,10 +297,12 @@ export async function updatePhotoAction(id: string, data: any) {
   }
 
   revalidatePath("/admin/photos");
+  revalidatePath("/admin");
+  revalidatePath("/archive");
   return { success: true };
 }
 
-export async function deletePhotoAction(id: string) {
+export async function deletePhotoAction(id: string, force: boolean = false) {
   await requireAdmin();
   
   if (!isValidObjectId(id)) {
@@ -160,6 +314,16 @@ export async function deletePhotoAction(id: string) {
   const photo = await PhotoModel.findById(id);
   if (!photo) {
     return { error: "Photo not found." };
+  }
+
+  // Check if photo is referenced by any project, trail, or journal entry
+  const references = await getPhotoReferencesAction(id);
+  if (references.length > 0 && !force) {
+    const refNames = references.map((r) => `${r.type}: "${r.title}"`).join(", ");
+    return {
+      error: `Cannot delete photo because it is currently referenced in: ${refNames}. Remove it from those collections first, or confirm force delete.`,
+      references,
+    };
   }
 
   const publicId = photo.filename;
@@ -176,6 +340,8 @@ export async function deletePhotoAction(id: string) {
   try {
     await PhotoModel.deleteOne({ _id: id });
     revalidatePath("/admin/photos");
+    revalidatePath("/admin");
+    revalidatePath("/archive");
     return { success: true };
   } catch (error) {
     console.error("[DELETE_PHOTO_ERROR]", error);

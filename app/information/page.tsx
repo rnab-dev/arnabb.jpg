@@ -12,7 +12,7 @@ export default function InformationPage() {
   const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !mainRef.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
@@ -20,16 +20,19 @@ export default function InformationPage() {
     gsap.registerPlugin(ScrollTrigger);
 
     const ctx = gsap.context(() => {
-      gsap.to(".reveal-up", {
-        opacity: 1,
-        y: 0,
-        duration: 1.2,
-        stagger: 0.15,
-        ease: "power3.out",
-        delay: 0.1
-      });
+      const revealUps = mainRef.current?.querySelectorAll(".reveal-up");
+      if (revealUps && revealUps.length > 0) {
+        gsap.to(revealUps, {
+          opacity: 1,
+          y: 0,
+          duration: 1.2,
+          stagger: 0.15,
+          ease: "power3.out",
+          delay: 0.1
+        });
+      }
 
-      const images = document.querySelectorAll(".reveal-clip");
+      const images = mainRef.current?.querySelectorAll<HTMLElement>(".reveal-clip") || [];
       images.forEach((imgWrap) => {
         const img = imgWrap.querySelector("img");
         const tl = gsap.timeline({

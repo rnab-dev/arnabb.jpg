@@ -14,74 +14,88 @@ interface Props {
   trail: Trail;
   photos: Photo[];
   coverPhoto: Photo | null;
+  nextTrail?: Trail | null;
 }
 
-export default function TrailClient({ trail, photos, coverPhoto }: Props) {
+export default function TrailClient({ trail, photos, coverPhoto, nextTrail }: Props) {
   const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !mainRef.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     gsap.registerPlugin(ScrollTrigger);
 
     const ctx = gsap.context(() => {
-      // Reveal Text Staggers
-      gsap.fromTo(".reveal-up", {
-        opacity: 0,
-        y: 30
-      }, {
-        opacity: 1,
-        y: 0,
-        duration: 1.2,
-        stagger: 0.15,
-        ease: "power3.out",
-        delay: 0.1
+      // Reveal Text Staggers on entry (safely guarded against empty node lists)
+      const revealUps = mainRef.current?.querySelectorAll(".reveal-up");
+      if (revealUps && revealUps.length > 0) {
+        gsap.fromTo(
+          revealUps,
+          { opacity: 0, y: 24 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 1.1,
+            stagger: 0.12,
+            ease: "power3.out",
+            delay: 0.05,
+          }
+        );
+      }
+
+      // Scroll-triggered reveals for narrative sections
+      gsap.utils.toArray<HTMLElement>(".trail-section").forEach((sec) => {
+        gsap.fromTo(
+          sec,
+          { opacity: 0, y: 30 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 1.2,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: sec,
+              start: "top 88%",
+              toggleActions: "play none none none",
+            },
+          }
+        );
       });
 
       // Clip Reveal Images
-      const images = document.querySelectorAll(".reveal-clip");
+      const images = mainRef.current?.querySelectorAll<HTMLElement>(".reveal-clip") || [];
       images.forEach((imgWrap) => {
         const img = imgWrap.querySelector("img");
-        
+
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: imgWrap,
             start: "top 85%",
-            toggleActions: "play none none none"
-          }
+            toggleActions: "play none none none",
+          },
         });
 
-        tl.fromTo(imgWrap, 
-          { clipPath: "inset(15% 0% 15% 0%)", opacity: 0 },
-          { clipPath: "inset(0% 0% 0% 0%)", opacity: 1, duration: 1.4, ease: "power3.inOut" }
+        tl.fromTo(
+          imgWrap,
+          { clipPath: "inset(12% 0% 12% 0%)", opacity: 0 },
+          {
+            clipPath: "inset(0% 0% 0% 0%)",
+            opacity: 1,
+            duration: 1.3,
+            ease: "power3.inOut",
+          }
         );
-        
+
         if (img) {
-          tl.fromTo(img,
-            { scale: 1.05 },
-            { scale: 1, duration: 1.4, ease: "power3.inOut" },
+          tl.fromTo(
+            img,
+            { scale: 1.06 },
+            { scale: 1, duration: 1.3, ease: "power3.inOut" },
             "<"
           );
         }
       });
-      
-      // Horizontal Rules Reveal
-      gsap.utils.toArray(".trail-rule").forEach((rule: any) => {
-        gsap.fromTo(rule,
-          { scaleX: 0, transformOrigin: "left center" },
-          { 
-            scaleX: 1, 
-            duration: 1.5, 
-            ease: "power3.inOut",
-            scrollTrigger: {
-              trigger: rule,
-              start: "top 90%"
-            }
-          }
-        );
-      });
-      
     }, mainRef);
 
     return () => {
@@ -89,172 +103,289 @@ export default function TrailClient({ trail, photos, coverPhoto }: Props) {
     };
   }, [trail, photos]);
 
-  // Look for any photos that have a photographerNote for the Personal Observations section
-  const photosWithNotes = photos.filter(p => p.photographerNote);
+  // Photographs with personal notes for field diary section
+  const photosWithNotes = photos.filter((p) => Boolean(p.photographerNote));
+
+  // Determine if field notes exist
+  const hasFieldNotes = Boolean(
+    trail.howToGetThere ||
+    trail.gettingAround ||
+    trail.days ||
+    trail.photographyNotes ||
+    (trail.favouriteSpots && trail.favouriteSpots.length > 0)
+  );
 
   return (
     <>
       <RouteTheme theme="ivory" />
       <main className="trail-page" ref={mainRef}>
-      <div className="editorial-container">
-        <div className="editorial-grid">
-          
-          {/* --- 1. OPENING --- */}
-          <header className="trail-page-header">
-            <div className="editorial-meta reveal-up">TRAIL — {(trail.id.split('-')[1] || '').toUpperCase()}</div>
-            <h1 className="editorial-title reveal-up">{trail.name}</h1>
-            <div className="trail-meta-row reveal-up">
-              {trail.location && <span className="editorial-meta">{trail.location}</span>}
-              {trail.country && <span className="editorial-meta">{trail.country}</span>}
-              {trail.date && <span className="editorial-meta">{trail.date}</span>}
-            </div>
-          </header>
+        <div className="editorial-container">
+          <div className="editorial-grid">
 
-          {coverPhoto && (
-            <div className="trail-hero-wrap reveal-clip" data-orientation={coverPhoto.orientation}>
-              <Image 
-                src={coverPhoto.src} 
-                alt={coverPhoto.alt}
-                fill
-                priority
-                sizes="100vw"
-                className="trail-hero-image"
-              />
+            {/* ─── 1. BREADCRUMB & BACK ─── */}
+            <div className="trail-top-nav reveal-up">
+              <Link href="/trails" className="trail-back-link">
+                <span className="trail-back-arrow" aria-hidden="true">←</span>
+                <span>ALL TRAILS</span>
+              </Link>
+              <span className="editorial-meta">EXPEDITION ARCHIVE</span>
             </div>
-          )}
 
-          {trail.shortDescription && (
-            <div className="trail-intro reveal-up">
-              <p className="editorial-body">{trail.shortDescription}</p>
-            </div>
-          )}
-
-          {/* --- 2. THE JOURNEY --- */}
-          {trail.diary && (
-            <section className="trail-section trail-journey">
-              <hr className="trail-rule" />
-              <h2 className="editorial-headline reveal-up">The Journey</h2>
-              <div className="trail-journey-content reveal-up">
-                <p className="editorial-body">{trail.diary}</p>
+            {/* ─── 2. OPENING MASTHEAD ─── */}
+            <header className="trail-page-header">
+              <div className="trail-page-header__meta reveal-up">
+                <span className="editorial-meta">
+                  TRAIL {trail.id.includes("-") ? trail.id.split("-")[1].toUpperCase() : trail.id.toUpperCase()}
+                </span>
+                {photos.length > 0 && (
+                  <span className="editorial-meta">
+                    {photos.length} PHOTOGRAPH{photos.length > 1 ? "S" : ""}
+                  </span>
+                )}
               </div>
-            </section>
-          )}
 
-          {/* --- 3. PHOTOGRAPHIC SEQUENCE --- */}
-          {photos.length > 0 && (
-            <section className="trail-section trail-photographs">
-              <div className="photo-sequence">
-                {photos.map((photo, index) => {
-                  // Create an asymmetric rhythm
-                  const isLarge = index % 4 === 0 || index % 4 === 3;
-                  const alignClass = isLarge ? "photo-block--large" : (index % 2 === 0 ? "photo-block--left" : "photo-block--right");
-                  
-                  return (
-                    <div className={`photo-block ${alignClass}`} key={photo.id}>
-                      <div className="photo-block-meta reveal-up">
-                        <span className="editorial-meta">{(index + 1).toString().padStart(2, "0")} / {photo.category[0] || 'OBSERVATION'}</span>
+              <h1 className="trail-page-title editorial-title reveal-up">
+                {trail.name}
+              </h1>
+
+              <div className="trail-page-meta-row reveal-up">
+                {trail.location && (
+                  <span className="editorial-meta">
+                    {trail.location}{trail.country ? `, ${trail.country}` : ""}
+                  </span>
+                )}
+                {trail.date && <span className="editorial-meta">{trail.date}</span>}
+                {trail.days && <span className="editorial-meta">{trail.days} DAYS ON LOCATION</span>}
+              </div>
+            </header>
+
+            {/* ─── 3. HERO PHOTOGRAPH ─── */}
+            {coverPhoto && (
+              <div className="trail-hero-container">
+                <div
+                  className="trail-hero-wrap reveal-clip"
+                  data-orientation={coverPhoto.orientation || "landscape"}
+                >
+                  <Image
+                    src={coverPhoto.src}
+                    alt={coverPhoto.alt || trail.name}
+                    fill
+                    priority
+                    sizes="100vw"
+                    className="trail-hero-image"
+                  />
+                </div>
+                {coverPhoto.shortCaption && (
+                  <p className="trail-hero-caption editorial-meta reveal-up">
+                    {coverPhoto.shortCaption}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* ─── 4. EDITORIAL INTRO ─── */}
+            {trail.shortDescription && (
+              <div className="trail-intro reveal-up">
+                <p className="trail-intro__lead editorial-body">
+                  {trail.shortDescription}
+                </p>
+              </div>
+            )}
+
+            {/* ─── 5. THE JOURNEY (NARRATIVE / DIARY) ─── */}
+            {trail.diary && (
+              <section className="trail-section trail-journey">
+                <div className="trail-section-header">
+                  <span className="editorial-meta">01 / FIELD RECORD</span>
+                  <div className="trail-section-divider" />
+                </div>
+                <h2 className="editorial-headline trail-section-title">The Journey</h2>
+                <div className="trail-journey-content">
+                  <p className="editorial-body trail-diary-text">{trail.diary}</p>
+                </div>
+              </section>
+            )}
+
+            {/* ─── 6. CURATED PHOTOGRAPHIC SEQUENCE ─── */}
+            {photos.length > 0 && (
+              <section className="trail-section trail-photographs">
+                <div className="trail-section-header">
+                  <span className="editorial-meta">02 / VISUAL ARCHIVE</span>
+                  <div className="trail-section-divider" />
+                </div>
+                <h2 className="editorial-headline trail-section-title">Photographic Sequence</h2>
+
+                <div className="photo-sequence">
+                  {photos.map((photo, index) => {
+                    const photoNum = (index + 1).toString().padStart(2, "0");
+                    // Compose an editorial visual rhythm
+                    let layoutClass = "photo-block--medium";
+                    if (index % 4 === 0) {
+                      layoutClass = "photo-block--hero";
+                    } else if (index % 4 === 1) {
+                      layoutClass = "photo-block--left";
+                    } else if (index % 4 === 2) {
+                      layoutClass = "photo-block--right";
+                    } else {
+                      layoutClass = "photo-block--center";
+                    }
+
+                    return (
+                      <article className={`photo-block ${layoutClass}`} key={photo.id}>
+                        <div className="photo-block-meta">
+                          <span className="editorial-meta">
+                            {photoNum} {photo.category && photo.category[0] ? `/ ${photo.category[0]}` : ""}
+                          </span>
+                          <span className="editorial-meta">{photo.title}</span>
+                          {photo.year && <span className="editorial-meta">{photo.year}</span>}
+                        </div>
+
+                        <div
+                          className="photo-block-image-wrap reveal-clip"
+                          data-orientation={photo.orientation || "landscape"}
+                        >
+                          <Image
+                            src={photo.src}
+                            alt={photo.alt || photo.title}
+                            fill
+                            sizes={
+                              layoutClass === "photo-block--hero"
+                                ? "100vw"
+                                : "(max-width: 768px) 100vw, (max-width: 1200px) 70vw, 55vw"
+                            }
+                            className="photo-block-image"
+                          />
+                        </div>
+
+                        {(photo.shortCaption || photo.photographerNote) && (
+                          <div className="photo-block-caption-wrap">
+                            {photo.shortCaption && (
+                              <p className="photo-block-caption editorial-meta">
+                                {photo.shortCaption}
+                              </p>
+                            )}
+                            {photo.photographerNote && (
+                              <p className="photo-block-note editorial-body">
+                                &ldquo;{photo.photographerNote}&rdquo;
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* ─── 7. FIELD NOTES & PRACTICALITIES ─── */}
+            {hasFieldNotes && (
+              <section className="trail-section trail-field-notes">
+                <div className="trail-section-header">
+                  <span className="editorial-meta">03 / EXPEDITION NOTES</span>
+                  <div className="trail-section-divider" />
+                </div>
+                <h2 className="editorial-headline trail-section-title">Field Notes &amp; Logistics</h2>
+
+                <div className="field-notes-grid">
+                  {trail.days && (
+                    <div className="field-note-card">
+                      <span className="editorial-meta field-note-label">DURATION</span>
+                      <p className="editorial-body field-note-body">{trail.days} Days in the Field</p>
+                    </div>
+                  )}
+
+                  {trail.howToGetThere && (
+                    <div className="field-note-card">
+                      <span className="editorial-meta field-note-label">ACCESS &amp; ARRIVAL</span>
+                      <p className="editorial-body field-note-body">{trail.howToGetThere}</p>
+                    </div>
+                  )}
+
+                  {trail.gettingAround && (
+                    <div className="field-note-card">
+                      <span className="editorial-meta field-note-label">LOCAL TRANSIT</span>
+                      <p className="editorial-body field-note-body">{trail.gettingAround}</p>
+                    </div>
+                  )}
+
+                  {trail.photographyNotes && (
+                    <div className="field-note-card">
+                      <span className="editorial-meta field-note-label">PHOTOGRAPHY &amp; LIGHT</span>
+                      <p className="editorial-body field-note-body">{trail.photographyNotes}</p>
+                    </div>
+                  )}
+
+                  {trail.favouriteSpots && trail.favouriteSpots.length > 0 && (
+                    <div className="field-note-card field-note-card--full">
+                      <span className="editorial-meta field-note-label">NOTABLE VANTAGE POINTS</span>
+                      <ol className="field-note-list editorial-body">
+                        {trail.favouriteSpots.map((spot, i) => (
+                          <li key={i}>
+                            <span className="field-note-spot-num">
+                              {(i + 1).toString().padStart(2, "0")}
+                            </span>
+                            <span>{spot}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/* ─── 8. FIELD DIARY / OBSERVATIONS ─── */}
+            {photosWithNotes.length > 0 && (
+              <section className="trail-section trail-observations">
+                <div className="trail-section-header">
+                  <span className="editorial-meta">04 / DIARY EXCERPTS</span>
+                  <div className="trail-section-divider" />
+                </div>
+                <h2 className="editorial-headline trail-section-title">Field Observations</h2>
+
+                <div className="observations-list">
+                  {photosWithNotes.map((photo, index) => (
+                    <div className="observation-item" key={`obs-${photo.id}`}>
+                      <div className="observation-meta">
+                        <span className="editorial-meta">
+                          ENTRY {(index + 1).toString().padStart(2, "0")}
+                        </span>
                         <span className="editorial-meta">{photo.title}</span>
                       </div>
-                      
-                      <div className="photo-block-image-wrap reveal-clip" data-orientation={photo.orientation}>
-                        <Image 
-                          src={photo.src} 
-                          alt={photo.alt}
-                          fill
-                          sizes={isLarge ? "100vw" : "(max-width: 768px) 100vw, 50vw"}
-                          className="photo-block-image"
-                        />
-                      </div>
-                      
-                      {photo.shortCaption && (
-                        <p className="photo-block-caption editorial-meta reveal-up">
-                          {photo.shortCaption}
-                        </p>
-                      )}
+                      <blockquote className="observation-quote editorial-body">
+                        &ldquo;{photo.photographerNote}&rdquo;
+                      </blockquote>
                     </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
+                  ))}
+                </div>
+              </section>
+            )}
 
-          {/* --- 4. FIELD NOTES --- */}
-          {(trail.howToGetThere || trail.gettingAround || trail.days || trail.photographyNotes || (trail.favouriteSpots && trail.favouriteSpots.length > 0)) && (
-            <section className="trail-section trail-field-notes">
-              <hr className="trail-rule" />
-              <h2 className="editorial-headline reveal-up">Field Notes</h2>
-              <div className="field-notes-grid">
-                
-                {trail.days && (
-                  <div className="field-note reveal-up">
-                    <span className="editorial-meta">TIME NEEDED</span>
-                    <p className="editorial-body">{trail.days} DAYS</p>
-                  </div>
-                )}
-                
-                {trail.howToGetThere && (
-                  <div className="field-note reveal-up">
-                    <span className="editorial-meta">HOW I GOT THERE</span>
-                    <p className="editorial-body">{trail.howToGetThere}</p>
-                  </div>
-                )}
+            {/* ─── 9. CLOSING & ADJACENT TRAIL ─── */}
+            <footer className="trail-page-footer">
+              <div className="trail-section-divider" />
 
-                {trail.gettingAround && (
-                  <div className="field-note reveal-up">
-                    <span className="editorial-meta">GETTING AROUND</span>
-                    <p className="editorial-body">{trail.gettingAround}</p>
-                  </div>
-                )}
+              <div className="trail-footer-nav">
+                <Link href="/trails" className="trail-footer-back">
+                  <span className="trail-back-arrow" aria-hidden="true">←</span>
+                  <span>BACK TO ALL TRAILS</span>
+                </Link>
 
-                {trail.photographyNotes && (
-                  <div className="field-note reveal-up">
-                    <span className="editorial-meta">PHOTOGRAPHY NOTES</span>
-                    <p className="editorial-body">{trail.photographyNotes}</p>
-                  </div>
-                )}
-
-                {trail.favouriteSpots && trail.favouriteSpots.length > 0 && (
-                  <div className="field-note reveal-up">
-                    <span className="editorial-meta">FAVOURITE SPOTS</span>
-                    <ul className="editorial-body field-note-list">
-                      {trail.favouriteSpots.map((spot, i) => (
-                        <li key={i}>{(i+1).toString().padStart(2, "0")} — {spot}</li>
-                      ))}
-                    </ul>
-                  </div>
+                {nextTrail && (
+                  <Link href={`/trails/${nextTrail.slug}`} className="trail-footer-next">
+                    <span className="editorial-meta">NEXT EXPEDITION</span>
+                    <span className="trail-next-title">{nextTrail.name}</span>
+                    <span className="trail-action-arrow" aria-hidden="true">→</span>
+                  </Link>
                 )}
               </div>
-            </section>
-          )}
+            </footer>
 
-          {/* --- 5. PERSONAL OBSERVATIONS --- */}
-          {photosWithNotes.length > 0 && (
-            <section className="trail-section trail-observations">
-              <hr className="trail-rule" />
-              <h2 className="editorial-headline reveal-up">What I Noticed</h2>
-              <div className="observations-list">
-                {photosWithNotes.map((photo, index) => (
-                  <div className="observation-item reveal-up" key={`obs-${photo.id}`}>
-                    <span className="editorial-meta">0{index + 1} — {photo.title}</span>
-                    <p className="editorial-body">{photo.photographerNote}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* --- 6. ENDING --- */}
-          <footer className="trail-page-footer reveal-up">
-            <hr className="trail-rule" style={{ marginBottom: "var(--space-12)" }} />
-            <Link href="/trails" className="trail-page-back">
-              ← MORE TRAILS
-            </Link>
-          </footer>
-
+          </div>
         </div>
-      </div>
-      <Footer />
-    </main>
+        <Footer />
+      </main>
     </>
   );
 }

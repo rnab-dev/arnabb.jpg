@@ -19,7 +19,11 @@
   /* Typography */
   --font-display: "Playfair Display", serif;
   --font-sans: Arial, Helvetica, sans-serif;
-  --font-mono: "SFMono-Regular", Consolas, monospace;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+
+  /* Page Header Rhythm */
+  --page-padding-top: clamp(96px, 14vh, 160px);
+  --page-padding-bottom: clamp(64px, 10vh, 128px);
 
   /* Layout */
   --page-padding: clamp(16px, 2.5vw, 40px);

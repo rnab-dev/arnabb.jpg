@@ -4,9 +4,15 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createPhotoAction, updatePhotoAction, deletePhotoAction } from "./actions";
+import { createPhotoAction, updatePhotoAction, deletePhotoAction, PhotoReference } from "./actions";
+import "./photos.css";
 
-export default function PhotoEditorClient({ initialPhoto }: { initialPhoto?: any }) {
+interface PhotoEditorClientProps {
+  initialPhoto?: any;
+  initialReferences?: PhotoReference[];
+}
+
+export default function PhotoEditorClient({ initialPhoto, initialReferences = [] }: PhotoEditorClientProps) {
   const router = useRouter();
   
   const isEditing = !!initialPhoto;
@@ -101,8 +107,8 @@ export default function PhotoEditorClient({ initialPhoto }: { initialPhoto?: any
 
       if (cloudinaryData) {
         Object.assign(finalData, {
-          src: cloudinaryData.secure_url,
           filename: cloudinaryData.public_id,
+          src: cloudinaryData.secure_url,
           width: cloudinaryData.width,
           height: cloudinaryData.height,
         });
@@ -115,37 +121,41 @@ export default function PhotoEditorClient({ initialPhoto }: { initialPhoto?: any
         res = await createPhotoAction(finalData);
       }
 
-      if (res.error) {
+      if (res?.error) {
         throw new Error(res.error);
-      }
-
-      if (res.warning) {
-        console.warn(res.warning);
       }
 
       router.push("/admin/photos");
       router.refresh();
-      
     } catch (err: any) {
       setError(err.message || "An unexpected error occurred.");
-    } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!isEditing) return;
-    if (!confirm("Are you sure you want to completely delete this photo and its Cloudinary asset? This action cannot be undone.")) return;
-    
+    let confirmMsg = "Are you sure you want to permanently delete this photo and its asset from Cloudinary?";
+    let force = false;
+
+    if (initialReferences.length > 0) {
+      const refList = initialReferences.map((r) => `${r.type}: ${r.title}`).join(", ");
+      confirmMsg = `WARNING: This photograph is referenced in published content (${refList}). Deleting it will break those presentations. Are you certain you want to force delete?`;
+      force = true;
+    }
+
+    if (!window.confirm(confirmMsg)) {
+      return;
+    }
+
     setIsDeleting(true);
     setError(null);
 
     try {
-      const res = await deletePhotoAction(initialPhoto._id);
-      if (res.error) {
+      const res = await deletePhotoAction(initialPhoto._id, force);
+      if (res?.error) {
         throw new Error(res.error);
       }
-      
+
       router.push("/admin/photos");
       router.refresh();
     } catch (err: any) {
@@ -155,40 +165,63 @@ export default function PhotoEditorClient({ initialPhoto }: { initialPhoto?: any
   };
 
   return (
-    <div style={{ maxWidth: "800px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>
-        <h1 className="admin-dashboard-title">{isEditing ? "Edit Photo" : "Add New Photo"}</h1>
-      </div>
+    <div className="photo-editor-container">
+      <header className="photo-editor-header">
+        <Link href="/admin/photos" className="photo-editor-back-link">
+          ← Back to Photographs
+        </Link>
+        <h1 className="photo-editor-title">
+          {isEditing ? `Edit: ${initialPhoto.title || "Photo"}` : "Add New Photograph"}
+        </h1>
+      </header>
+
+      {/* References Alert */}
+      {isEditing && initialReferences.length > 0 && (
+        <div className="editor-references-box">
+          <h3 className="editor-references-title">
+            <span aria-hidden="true">ℹ</span> Linked in Collections ({initialReferences.length})
+          </h3>
+          <div className="editor-references-list">
+            {initialReferences.map((ref) => (
+              <span key={`${ref.type}-${ref.id}`} className="editor-ref-pill">
+                <span className="editor-ref-type">[{ref.type}]</span>
+                <span>{ref.title}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {error && (
-        <div style={{ padding: "1rem", backgroundColor: "#fff0f0", color: "#cf1322", borderLeft: "4px solid #ff4d4f", marginBottom: "2rem" }}>
+        <div className="photo-editor-error" role="alert">
           {error}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
+      <form onSubmit={handleSubmit} className="photo-editor-form">
         
         {/* IMAGE UPLOAD SECTION */}
-        <section style={{ padding: "2rem", backgroundColor: "#f9f9f9", border: "1px solid #e5e5e5" }}>
-          <h2 style={{ fontSize: "16px", marginBottom: "1rem" }}>Image Asset</h2>
+        <section className="photo-editor-section">
+          <h2 className="editor-section-title">Image Asset</h2>
           
-          <div style={{ display: "flex", gap: "2rem" }}>
-            <div style={{ flex: 1 }}>
+          <div className="editor-file-dropzone">
+            <div className="editor-file-controls">
               <input 
                 type="file" 
                 accept="image/*"
                 onChange={handleFileSelect}
                 disabled={isSubmitting}
-                style={{ marginBottom: "1rem" }}
+                className="editor-file-input"
+                id="photo-file-upload"
               />
-              <p style={{ fontSize: "12px", color: "#737373" }}>
-                Select a new image. Supported formats: JPG, PNG, WEBP. Max size: 15MB.
-                {isEditing && " Leave empty to keep the existing image."}
+              <p className="editor-file-hint">
+                Select a high-resolution image file. Supported formats: JPG, PNG, WEBP. Maximum file size: 15MB.
+                {isEditing && " Leave empty to preserve current image asset."}
               </p>
             </div>
             
             {previewUrl && (
-              <div style={{ width: "200px", height: "200px", position: "relative", backgroundColor: "#e5e5e5" }}>
+              <div className="editor-preview-container">
                 <Image src={previewUrl} alt="Preview" fill style={{ objectFit: "contain" }} sizes="200px" />
               </div>
             )}
@@ -196,130 +229,287 @@ export default function PhotoEditorClient({ initialPhoto }: { initialPhoto?: any
         </section>
 
         {/* METADATA SECTION */}
-        <section style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500 }}>Title *</label>
-            <input type="text" name="title" required value={formData.title} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", border: "1px solid #ccc" }} />
-          </div>
+        <section className="photo-editor-section">
+          <h2 className="editor-section-title">Essential Metadata</h2>
+          <div className="editor-fields-grid">
+            <div className="editor-field">
+              <label htmlFor="title" className="editor-label">Title *</label>
+              <input
+                type="text"
+                id="title"
+                name="title"
+                required
+                value={formData.title}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-input"
+              />
+            </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500 }}>Slug * (Must be unique)</label>
-            <input type="text" name="slug" required value={formData.slug} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", border: "1px solid #ccc", fontFamily: "monospace" }} />
-          </div>
+            <div className="editor-field">
+              <label htmlFor="slug" className="editor-label">Slug * (Unique Identifier)</label>
+              <input
+                type="text"
+                id="slug"
+                name="slug"
+                required
+                value={formData.slug}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-input mono"
+              />
+            </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500 }}>Alt Text *</label>
-            <input type="text" name="alt" required value={formData.alt} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", border: "1px solid #ccc" }} />
-          </div>
+            <div className="editor-field">
+              <label htmlFor="alt" className="editor-label">Alt Text *</label>
+              <input
+                type="text"
+                id="alt"
+                name="alt"
+                required
+                value={formData.alt}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-input"
+              />
+            </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500 }}>Year *</label>
-            <input type="text" name="year" required value={formData.year} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", border: "1px solid #ccc" }} />
-          </div>
-          
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500 }}>Categories (comma separated) *</label>
-            <input type="text" name="category" required value={formData.category} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", border: "1px solid #ccc" }} placeholder="e.g. NATURE, PLACES" />
-          </div>
+            <div className="editor-field">
+              <label htmlFor="year" className="editor-label">Year *</label>
+              <input
+                type="text"
+                id="year"
+                name="year"
+                required
+                value={formData.year}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-input mono"
+              />
+            </div>
+            
+            <div className="editor-field">
+              <label htmlFor="category" className="editor-label">Categories (Comma Separated) *</label>
+              <input
+                type="text"
+                id="category"
+                name="category"
+                required
+                value={formData.category}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-input"
+                placeholder="e.g. NATURE, ARCHITECTURE"
+              />
+            </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500 }}>Tags (comma separated) *</label>
-            <input type="text" name="tags" required value={formData.tags} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", border: "1px solid #ccc" }} placeholder="e.g. mountains, snow" />
-          </div>
+            <div className="editor-field">
+              <label htmlFor="tags" className="editor-label">Tags (Comma Separated) *</label>
+              <input
+                type="text"
+                id="tags"
+                name="tags"
+                required
+                value={formData.tags}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-input"
+                placeholder="e.g. mountains, sunrise, light"
+              />
+            </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500 }}>Location</label>
-            <input type="text" name="location" value={formData.location} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", border: "1px solid #ccc" }} />
-          </div>
+            <div className="editor-field">
+              <label htmlFor="location" className="editor-label">Location</label>
+              <input
+                type="text"
+                id="location"
+                name="location"
+                value={formData.location}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-input"
+              />
+            </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500 }}>Country</label>
-            <input type="text" name="country" value={formData.country} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", border: "1px solid #ccc" }} />
-          </div>
-          
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500 }}>Orientation *</label>
-            <select name="orientation" value={formData.orientation} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", border: "1px solid #ccc" }}>
-              <option value="landscape">Landscape</option>
-              <option value="portrait">Portrait</option>
-              <option value="portrait-tall">Portrait Tall</option>
-            </select>
-          </div>
-          
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500 }}>Sort Order</label>
-            <input type="number" name="sortOrder" value={formData.sortOrder} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", border: "1px solid #ccc" }} />
+            <div className="editor-field">
+              <label htmlFor="country" className="editor-label">Country</label>
+              <input
+                type="text"
+                id="country"
+                name="country"
+                value={formData.country}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-input"
+              />
+            </div>
+            
+            <div className="editor-field">
+              <label htmlFor="orientation" className="editor-label">Orientation *</label>
+              <select
+                id="orientation"
+                name="orientation"
+                value={formData.orientation}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-select"
+              >
+                <option value="landscape">Landscape</option>
+                <option value="portrait">Portrait</option>
+                <option value="portrait-tall">Portrait Tall</option>
+              </select>
+            </div>
+            
+            <div className="editor-field">
+              <label htmlFor="sortOrder" className="editor-label">Sort Order</label>
+              <input
+                type="number"
+                id="sortOrder"
+                name="sortOrder"
+                value={formData.sortOrder}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-input mono"
+              />
+            </div>
           </div>
         </section>
 
         {/* LONG TEXT SECTION */}
-        <section style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500 }}>Short Caption</label>
-            <input type="text" name="shortCaption" value={formData.shortCaption} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", border: "1px solid #ccc" }} />
-          </div>
+        <section className="photo-editor-section">
+          <h2 className="editor-section-title">Narrative & Notes</h2>
+          <div className="editor-fields-grid">
+            <div className="editor-field full-width">
+              <label htmlFor="shortCaption" className="editor-label">Short Caption</label>
+              <input
+                type="text"
+                id="shortCaption"
+                name="shortCaption"
+                value={formData.shortCaption}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-input"
+              />
+            </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500 }}>Description</label>
-            <textarea name="description" value={formData.description} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", border: "1px solid #ccc", minHeight: "100px" }} />
-          </div>
+            <div className="editor-field full-width">
+              <label htmlFor="description" className="editor-label">Description</label>
+              <textarea
+                id="description"
+                name="description"
+                value={formData.description}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-textarea"
+              />
+            </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500 }}>Photographer Note</label>
-            <textarea name="photographerNote" value={formData.photographerNote} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", border: "1px solid #ccc", minHeight: "80px" }} />
+            <div className="editor-field full-width">
+              <label htmlFor="photographerNote" className="editor-label">Photographer's Field Note</label>
+              <textarea
+                id="photographerNote"
+                name="photographerNote"
+                value={formData.photographerNote}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-textarea"
+              />
+            </div>
           </div>
         </section>
 
         {/* REFERENCES SECTION */}
-        <section style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem", padding: "1.5rem", backgroundColor: "#f9f9f9", border: "1px solid #e5e5e5" }}>
-           <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500 }}>Project ID (MongoDB ObjectId)</label>
-            <input type="text" name="projectId" value={formData.projectId} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", border: "1px solid #ccc", fontFamily: "monospace" }} />
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500 }}>Trail ID (MongoDB ObjectId)</label>
-            <input type="text" name="trailId" value={formData.trailId} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", border: "1px solid #ccc", fontFamily: "monospace" }} />
+        <section className="photo-editor-section">
+          <h2 className="editor-section-title">Collection Associations</h2>
+          <div className="editor-fields-grid">
+            <div className="editor-field">
+              <label htmlFor="projectId" className="editor-label">Project ID (MongoDB ObjectId)</label>
+              <input
+                type="text"
+                id="projectId"
+                name="projectId"
+                value={formData.projectId}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-input mono"
+                placeholder="Optional ObjectId"
+              />
+            </div>
+            <div className="editor-field">
+              <label htmlFor="trailId" className="editor-label">Trail ID (MongoDB ObjectId)</label>
+              <input
+                type="text"
+                id="trailId"
+                name="trailId"
+                value={formData.trailId}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-input mono"
+                placeholder="Optional ObjectId"
+              />
+            </div>
           </div>
         </section>
 
         {/* SETTINGS SECTION */}
-        <section style={{ display: "flex", justifyContent: "space-between", padding: "1.5rem", backgroundColor: "#1a1a1a", color: "white" }}>
-          <div style={{ display: "flex", gap: "2rem" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <label htmlFor="status" style={{ fontSize: "12px", fontWeight: 500 }}>Status</label>
-              <select name="status" id="status" value={formData.status} onChange={handleInputChange} disabled={isSubmitting} style={{ padding: "0.5rem", backgroundColor: "#333", color: "white", border: "none" }}>
+        <div className="editor-actions-bar">
+          <div className="editor-status-controls">
+            <div className="editor-field" style={{ minWidth: "150px" }}>
+              <label htmlFor="status" className="editor-label">Status</label>
+              <select
+                name="status"
+                id="status"
+                value={formData.status}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                className="editor-select"
+              >
                 <option value="DRAFT">Draft</option>
                 <option value="PUBLISHED">Published</option>
                 <option value="ARCHIVED">Archived</option>
               </select>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <input type="checkbox" id="featured" name="featured" checked={formData.featured} onChange={handleInputChange} disabled={isSubmitting} />
-              <label htmlFor="featured" style={{ fontSize: "12px", fontWeight: 500 }}>Featured Photo</label>
-            </div>
+            <label htmlFor="featured" className="editor-checkbox-label">
+              <input
+                type="checkbox"
+                id="featured"
+                name="featured"
+                checked={formData.featured}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+              />
+              <span>Feature in Curated Highlight</span>
+            </label>
           </div>
 
-          <div style={{ display: "flex", gap: "1rem" }}>
-            <Link href="/admin/photos" style={{ padding: "0.5rem 1rem", backgroundColor: "transparent", color: "white", border: "1px solid white", textDecoration: "none", fontSize: "14px", display: "flex", alignItems: "center" }}>
+          <div className="editor-buttons-group">
+            <Link href="/admin/photos" className="editor-cancel-btn">
               Cancel
             </Link>
-            <button type="submit" disabled={isSubmitting} style={{ padding: "0.5rem 1.5rem", backgroundColor: "white", color: "#1a1a1a", border: "none", fontSize: "14px", fontWeight: 600, cursor: isSubmitting ? "not-allowed" : "pointer" }}>
-              {isSubmitting ? "Saving..." : "Save Photo"}
+            <button type="submit" disabled={isSubmitting} className="editor-submit-btn">
+              {isSubmitting ? "Saving Asset..." : isEditing ? "Save Changes" : "Save Photograph"}
             </button>
           </div>
-        </section>
+        </div>
 
       </form>
 
+      {/* DANGER ZONE FOR EXISTING PHOTOS */}
       {isEditing && (
-        <div style={{ marginTop: "4rem", paddingTop: "2rem", borderTop: "1px solid #ffcccc", textAlign: "right" }}>
+        <div className="editor-danger-zone">
+          <div>
+            <h4 className="danger-info-title">Danger Zone</h4>
+            <p className="danger-info-desc">
+              Permanently remove this photo record and its corresponding Cloudinary image asset.
+            </p>
+          </div>
           <button 
             type="button" 
             onClick={handleDelete}
             disabled={isSubmitting || isDeleting}
-            style={{ padding: "0.5rem 1rem", backgroundColor: "#fff0f0", color: "#cf1322", border: "1px solid #ffa39e", cursor: "pointer", fontSize: "14px" }}
+            className="danger-delete-btn"
           >
-            {isDeleting ? "Deleting..." : "Danger: Delete Photo & Image"}
+            {isDeleting ? "Deleting Asset..." : "Delete Photograph"}
           </button>
         </div>
       )}

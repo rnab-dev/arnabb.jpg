@@ -5,11 +5,12 @@ import { photos } from "./photos";
 
 export type { Project, StoryBlock, ProjectImage, Theme } from "../../types";
 
-export const THEME_BG: Record<Theme, string> = {
+export const THEME_BG: Record<string, string> = {
   black: "var(--color-editorial-black)",   // #111111
   ivory: "var(--color-editorial-ivory)",   // #F1EFE8
   gray: "var(--color-editorial-gray)",     // #D5D2CB
   yellow: "var(--color-editorial-yellow)", // #D2AF42
+  ochre: "var(--color-editorial-yellow)",  // #D2AF42
 };
 
 export const projects: Project[] = [

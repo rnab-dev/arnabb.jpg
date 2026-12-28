@@ -1,4 +1,6 @@
-import React from "react";
+"use client";
+
+import React, { useEffect } from "react";
 
 type ThemeType = "black" | "ivory" | "gray" | "ochre" | "paper";
 
@@ -18,12 +20,19 @@ const THEME_MAP: Record<ThemeType, { bg: string; nav: string }> = {
 
 /**
  * Centrally manages route-level themes without client-side hydration flashes
- * by safely injecting CSS variables that target :root.
+ * by safely injecting CSS variables that target :root and synchronizing document.body.
  */
 export default function RouteTheme({ theme, bg, nav }: RouteThemeProps) {
   // Use explicit overrides if provided, otherwise derive from theme map
   const bgValue = bg || (theme ? THEME_MAP[theme].bg : THEME_MAP.paper.bg);
   const navValue = nav || (theme ? THEME_MAP[theme].nav : THEME_MAP.paper.nav);
+
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.body.style.setProperty("--nav-color", navValue);
+      document.body.style.setProperty("--page-bg", bgValue);
+    }
+  }, [navValue, bgValue]);
 
   return (
     <style

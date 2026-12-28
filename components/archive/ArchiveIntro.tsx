@@ -9,15 +9,17 @@ export default function ArchiveIntro() {
   const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !mainRef.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     
     gsap.registerPlugin(ScrollTrigger);
 
     const ctx = gsap.context(() => {
+      if (!mainRef.current) return;
+
       const tl = gsap.timeline({
         scrollTrigger: {
-          trigger: ".archive-intro",
+          trigger: mainRef.current,
           start: "top 75%",
           end: "bottom top",
           toggleActions: "play none none reverse",

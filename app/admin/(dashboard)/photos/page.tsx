@@ -5,7 +5,7 @@ import PhotoModel from "../../../../lib/db/models/Photo";
 import PhotosClient from "./PhotosClient";
 
 export const metadata = {
-  title: "Manage Photos - Admin",
+  title: "Photographs — Editorial Studio",
   robots: "noindex, nofollow",
 };
 
@@ -21,19 +21,31 @@ export default async function AdminPhotosPage() {
     slug: p.slug,
     filename: p.filename,
     src: p.src,
-    title: p.title,
-    category: p.category,
-    year: p.year,
-    status: p.status,
-    featured: p.featured,
+    title: p.title || "Untitled",
+    category: Array.isArray(p.category) ? p.category : [],
+    year: p.year || "",
+    status: (p.status || "DRAFT") as "DRAFT" | "PUBLISHED" | "ARCHIVED",
+    featured: Boolean(p.featured),
     updatedAt: p.updatedAt ? p.updatedAt.toISOString() : null,
   }));
 
   return (
-    <div>
-      <h1 className="admin-dashboard-title">Photos</h1>
-      <p className="admin-dashboard-subtitle">Manage portfolio images</p>
-      
+    <div className="editorial-section-view">
+      <header className="studio-masthead">
+        <div className="studio-masthead-main">
+          <div className="studio-masthead-eyebrow">
+            ARCHIVE REPOSITORY
+          </div>
+          <h1 className="studio-masthead-title">Photographs</h1>
+          <p className="studio-masthead-subtitle">
+            Curate, organize, and inspect portfolio images in the high-resolution archive.
+          </p>
+        </div>
+        <div className="studio-masthead-badge">
+          <span className="studio-status-pill">{serializedPhotos.length} ASSETS TOTAL</span>
+        </div>
+      </header>
+
       <PhotosClient initialPhotos={serializedPhotos} />
     </div>
   );

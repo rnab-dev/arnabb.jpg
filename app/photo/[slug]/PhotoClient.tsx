@@ -261,8 +261,8 @@ export default function PhotoClient({ photo, adjacent, related, project, trail }
                 </Link>
               ) : <div />}
               
-              <Link href="/archive" className="photo-nav-back editorial-meta">
-                BACK TO ARCHIVE
+              <Link href="/archive" className="photo-nav-back">
+                ← BACK TO ARCHIVE
               </Link>
               
               {adjacent.next ? (

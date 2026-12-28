@@ -28,18 +28,24 @@ export default function ArchiveClient({ initialPhotos }: Props) {
 
   // Initial Theme Setup
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !mainRef.current) return;
 
     const ctx = gsap.context(() => {
-      gsap.fromTo(".reveal-up", 
-        { opacity: 0, y: 30 },
-        { opacity: 1, y: 0, duration: 1.2, stagger: 0.1, ease: "power3.out", delay: 0.1 }
-      );
+      const revealUps = mainRef.current?.querySelectorAll(".reveal-up");
+      if (revealUps && revealUps.length > 0) {
+        gsap.fromTo(revealUps, 
+          { opacity: 0, y: 30 },
+          { opacity: 1, y: 0, duration: 1.2, stagger: 0.1, ease: "power3.out", delay: 0.1 }
+        );
+      }
       
-      gsap.fromTo(".archive-item",
-        { opacity: 0, clipPath: "inset(10% 0% 10% 0%)" },
-        { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", duration: 1.5, stagger: 0.15, ease: "power3.out", delay: 0.3 }
-      );
+      const archiveItems = mainRef.current?.querySelectorAll(".archive-item");
+      if (archiveItems && archiveItems.length > 0) {
+        gsap.fromTo(archiveItems,
+          { opacity: 0, clipPath: "inset(10% 0% 10% 0%)" },
+          { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", duration: 1.5, stagger: 0.15, ease: "power3.out", delay: 0.3 }
+        );
+      }
     }, mainRef);
 
     return () => {
@@ -73,8 +79,13 @@ export default function ArchiveClient({ initialPhotos }: Props) {
       return;
     }
 
-    gsap.killTweensOf(gridRef.current);
-    gsap.killTweensOf(".archive-item");
+    if (gridRef.current) {
+      gsap.killTweensOf(gridRef.current);
+      const currentItems = gridRef.current.querySelectorAll(".archive-item");
+      if (currentItems.length > 0) {
+        gsap.killTweensOf(currentItems);
+      }
+    }
 
     const tl = gsap.timeline({
       onComplete: () => {
@@ -86,41 +97,47 @@ export default function ArchiveClient({ initialPhotos }: Props) {
 
     filterTimelineRef.current = tl;
 
-    tl.to(gridRef.current, {
-      opacity: 0,
-      duration: 0.4,
-      ease: "power2.inOut",
-      onComplete: () => {
-        if (filterTokenRef.current !== currentToken) return;
-
-        setActiveCategory(category);
-        setDisplayedImages(nextImages);
-        
-        requestAnimationFrame(() => {
+    if (gridRef.current) {
+      tl.to(gridRef.current, {
+        opacity: 0,
+        duration: 0.4,
+        ease: "power2.inOut",
+        onComplete: () => {
           if (filterTokenRef.current !== currentToken) return;
+
+          setActiveCategory(category);
+          setDisplayedImages(nextImages);
           
-          const inTl = gsap.timeline({
-            onComplete: () => {
-              if (filterTokenRef.current === currentToken) {
-                filterTimelineRef.current = null;
+          requestAnimationFrame(() => {
+            if (filterTokenRef.current !== currentToken) return;
+            if (!gridRef.current) return;
+            
+            const inTl = gsap.timeline({
+              onComplete: () => {
+                if (filterTokenRef.current === currentToken) {
+                  filterTimelineRef.current = null;
+                }
               }
+            });
+            filterTimelineRef.current = inTl;
+            
+            inTl.fromTo(gridRef.current, 
+              { opacity: 0 },
+              { opacity: 1, duration: 0.6, ease: "power2.out", delay: 0.1 }
+            );
+            
+            const nextDomItems = gridRef.current.querySelectorAll(".archive-item");
+            if (nextDomItems.length > 0) {
+              inTl.fromTo(nextDomItems,
+                { clipPath: "inset(5% 0% 5% 0%)" },
+                { clipPath: "inset(0% 0% 0% 0%)", duration: 1, ease: "power3.out" },
+                "<"
+              );
             }
           });
-          filterTimelineRef.current = inTl;
-          
-          inTl.fromTo(gridRef.current, 
-            { opacity: 0 },
-            { opacity: 1, duration: 0.6, ease: "power2.out", delay: 0.1 }
-          );
-          
-          inTl.fromTo(".archive-item",
-            { clipPath: "inset(5% 0% 5% 0%)" },
-            { clipPath: "inset(0% 0% 0% 0%)", duration: 1, ease: "power3.out" },
-            "<"
-          );
-        });
-      }
-    });
+        }
+      });
+    }
   };
 
   return (

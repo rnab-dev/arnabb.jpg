@@ -18,8 +18,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
   
   return {
-    title: `${entry.title} - Arnabb`,
-    description: entry.excerpt || "Journal entry.",
+    title: `${entry.title} — Journal — Trails of Light`,
+    description: entry.excerpt || "Photographic essays and field reflections.",
   };
 }
 
@@ -33,13 +33,13 @@ export default async function JournalEntryPage({ params }: { params: Promise<{ s
   }
   
   const coverPhoto = await getJournalEntryCoverPhoto(entry);
-  
   const trail = entry.relatedTrailId ? await getTrailById(entry.relatedTrailId) : null;
-
-  const relatedPhotos = entry.relatedPhotoIds ? await getPhotosByIds(entry.relatedPhotoIds) : [];
+  const relatedPhotos = entry.relatedPhotoIds && entry.relatedPhotoIds.length > 0
+    ? await getPhotosByIds(entry.relatedPhotoIds)
+    : [];
     
   const allPublished = await getPublishedJournalEntries();
-  const moreEntries = allPublished.filter(e => e.id !== entry.id).slice(0, 3);
+  const moreEntries = allPublished.filter((e) => e.id !== entry.id).slice(0, 3);
 
   return (
     <JournalEntryClient 

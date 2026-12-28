@@ -4,10 +4,11 @@ import { requireAdmin } from "../../../../../lib/auth/session";
 import { connectToDatabase } from "../../../../../lib/db/mongoose";
 import PhotoModel from "../../../../../lib/db/models/Photo";
 import PhotoEditorClient from "../PhotoEditorClient";
+import { getPhotoReferencesAction } from "../actions";
 import mongoose from "mongoose";
 
 export const metadata = {
-  title: "Edit Photo - Admin",
+  title: "Edit Photograph — Editorial Studio",
   robots: "noindex, nofollow",
 };
 
@@ -27,6 +28,8 @@ export default async function EditPhotoPage({ params }: { params: Promise<{ id: 
     notFound();
   }
 
+  const references = await getPhotoReferencesAction(id);
+
   const serializedPhoto = {
     ...photo,
     _id: photo._id.toString(),
@@ -37,5 +40,5 @@ export default async function EditPhotoPage({ params }: { params: Promise<{ id: 
     publishedAt: photo.publishedAt ? photo.publishedAt.toISOString() : null,
   };
 
-  return <PhotoEditorClient initialPhoto={serializedPhoto} />;
+  return <PhotoEditorClient initialPhoto={serializedPhoto} initialReferences={references} />;
 }

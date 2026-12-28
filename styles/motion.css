@@ -23,3 +23,15 @@
 [data-image-reveal].is-visible img {
   transform: scale(1);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-up,
+  .reveal-clip,
+  [data-reveal],
+  [data-image-reveal] img {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    transition: none !important;
+  }
+}

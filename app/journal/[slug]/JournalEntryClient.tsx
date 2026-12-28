@@ -18,77 +18,98 @@ interface Props {
   moreEntries: JournalEntry[];
 }
 
-export default function JournalEntryClient({ entry, coverPhoto, trail, relatedPhotos, moreEntries }: Props) {
+function calculateReadingTime(bodyText: string): string {
+  if (!bodyText) return "";
+  const words = bodyText.trim().split(/\s+/).filter(Boolean).length;
+  const minutes = Math.max(1, Math.ceil(words / 200));
+  return `${minutes} MIN READ`;
+}
+
+export default function JournalEntryClient({
+  entry,
+  coverPhoto,
+  trail,
+  relatedPhotos,
+  moreEntries,
+}: Props) {
   const mainRef = useRef<HTMLElement>(null);
+  const readingTime = entry.body ? calculateReadingTime(entry.body) : "";
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !mainRef.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     gsap.registerPlugin(ScrollTrigger);
 
     const ctx = gsap.context(() => {
-      // Reveal Text
-      gsap.fromTo(".reveal-up", 
-        { opacity: 0, y: 30 },
-        { opacity: 1, y: 0, duration: 1.2, stagger: 0.15, ease: "power3.out", delay: 0.1 }
-      );
+      // Reveal Text on load (safely guarded against empty node lists)
+      const revealUps = mainRef.current?.querySelectorAll(".reveal-up");
+      if (revealUps && revealUps.length > 0) {
+        gsap.fromTo(
+          revealUps,
+          { opacity: 0, y: 24 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 1.1,
+            stagger: 0.12,
+            ease: "power3.out",
+            delay: 0.05,
+          }
+        );
+      }
 
-      gsap.utils.toArray(".reveal-up-scroll").forEach((elem: any) => {
-        gsap.fromTo(elem,
-          { opacity: 0, y: 30 },
-          { opacity: 1, y: 0, duration: 1.2, ease: "power3.out",
+      // Scroll-triggered reveals for body sections
+      gsap.utils.toArray<HTMLElement>(".journal-article-section").forEach((sec) => {
+        gsap.fromTo(
+          sec,
+          { opacity: 0, y: 28 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 1.2,
+            ease: "power3.out",
             scrollTrigger: {
-              trigger: elem,
-              start: "top 90%",
-              toggleActions: "play none none none"
-            }
+              trigger: sec,
+              start: "top 88%",
+              toggleActions: "play none none none",
+            },
           }
         );
       });
 
       // Clip Reveal Images
-      const images = document.querySelectorAll(".reveal-clip");
+      const images = mainRef.current?.querySelectorAll<HTMLElement>(".reveal-clip") || [];
       images.forEach((imgWrap) => {
         const img = imgWrap.querySelector("img");
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: imgWrap,
             start: "top 85%",
-            toggleActions: "play none none none"
-          }
+            toggleActions: "play none none none",
+          },
         });
 
-        tl.fromTo(imgWrap, 
-          { clipPath: "inset(15% 0% 15% 0%)", opacity: 0 },
-          { clipPath: "inset(0% 0% 0% 0%)", opacity: 1, duration: 1.4, ease: "power3.inOut" }
+        tl.fromTo(
+          imgWrap,
+          { clipPath: "inset(12% 0% 12% 0%)", opacity: 0 },
+          {
+            clipPath: "inset(0% 0% 0% 0%)",
+            opacity: 1,
+            duration: 1.3,
+            ease: "power3.inOut",
+          }
         );
-        
+
         if (img) {
-          tl.fromTo(img,
-            { scale: 1.05 },
-            { scale: 1, duration: 1.4, ease: "power3.inOut" },
+          tl.fromTo(
+            img,
+            { scale: 1.06 },
+            { scale: 1, duration: 1.3, ease: "power3.inOut" },
             "<"
           );
         }
       });
-      
-      // Horizontal Rules
-      gsap.utils.toArray(".journal-rule").forEach((rule: any) => {
-        gsap.fromTo(rule,
-          { scaleX: 0, transformOrigin: "left center" },
-          { 
-            scaleX: 1, 
-            duration: 1.5, 
-            ease: "power3.inOut",
-            scrollTrigger: {
-              trigger: rule,
-              start: "top 90%"
-            }
-          }
-        );
-      });
-
     }, mainRef);
 
     return () => {
@@ -96,116 +117,277 @@ export default function JournalEntryClient({ entry, coverPhoto, trail, relatedPh
     };
   }, [entry]);
 
+  // Structured body paragraph rendering
+  const renderBodyContent = (rawBody: string) => {
+    const blocks = rawBody.split(/\n\s*\n/).filter((b) => b.trim().length > 0);
+
+    return blocks.map((block, index) => {
+      const trimmed = block.trim();
+
+      // Heading 2
+      if (trimmed.startsWith("## ")) {
+        return (
+          <h2 key={index} className="journal-body-subheading editorial-headline">
+            {trimmed.replace(/^##\s+/, "")}
+          </h2>
+        );
+      }
+
+      // Heading 3
+      if (trimmed.startsWith("### ")) {
+        return (
+          <h3 key={index} className="journal-body-subheading-minor">
+            {trimmed.replace(/^###\s+/, "")}
+          </h3>
+        );
+      }
+
+      // Blockquote
+      if (trimmed.startsWith("> ")) {
+        return (
+          <blockquote key={index} className="journal-body-blockquote editorial-body">
+            {trimmed.replace(/^>\s+/, "")}
+          </blockquote>
+        );
+      }
+
+      // Horizontal Rule
+      if (trimmed === "---") {
+        return <hr key={index} className="journal-body-rule" />;
+      }
+
+      // Standard Paragraph
+      return (
+        <p
+          key={index}
+          className={`journal-body-paragraph editorial-body ${
+            index === 0 ? "journal-body-paragraph--lead" : ""
+          }`}
+        >
+          {trimmed}
+        </p>
+      );
+    });
+  };
+
   return (
     <>
       <RouteTheme theme="ivory" />
       <main className="journal-page" ref={mainRef}>
-      <div className="editorial-container">
-        <div className="editorial-grid">
-          
-          <header className="journal-page-header">
-            <div className="editorial-meta reveal-up">JOURNAL</div>
-            <div className="journal-page-meta-row reveal-up">
-              {entry.date && <span className="editorial-meta">{entry.date}</span>}
-              {entry.tags.map(tag => (
-                <span key={tag} className="editorial-meta">{tag}</span>
-              ))}
+        <div className="editorial-container">
+          <div className="editorial-grid">
+
+            {/* ─── 1. TOP NAVIGATION ─── */}
+            <div className="journal-top-nav reveal-up">
+              <Link href="/journal" className="journal-back-link">
+                <span className="journal-back-arrow" aria-hidden="true">←</span>
+                <span>BACK TO JOURNAL</span>
+              </Link>
+              <span className="editorial-meta">ESSAYS &amp; FIELD OBSERVATIONS</span>
             </div>
-            <h1 className="editorial-title reveal-up">{entry.title}</h1>
-            
-            {entry.excerpt && (
-              <p className="journal-page-excerpt editorial-body reveal-up">
-                {entry.excerpt}
-              </p>
-            )}
-          </header>
 
-          {coverPhoto && (
-            <div className="journal-hero-wrap reveal-clip" data-orientation={coverPhoto.orientation}>
-              <Image 
-                src={coverPhoto.src} 
-                alt={coverPhoto.alt}
-                fill
-                priority
-                sizes="100vw"
-                className="journal-hero-image"
-              />
-            </div>
-          )}
-
-          {entry.body && (
-            <section className="journal-article-body">
-              <div className="journal-article-content reveal-up-scroll">
-                <p className="editorial-body">{entry.body}</p>
-              </div>
-            </section>
-          )}
-
-          {/* Related Photographs */}
-          {relatedPhotos.length > 0 && (
-            <section className="journal-related-photos">
-              <h2 className="editorial-meta reveal-up-scroll" style={{ marginBottom: "var(--space-8)" }}>RELATED PHOTOGRAPHS</h2>
-              <div className="journal-related-photos-grid">
-                {relatedPhotos.map(photo => (
-                  <div key={photo.id} className="related-photo-item reveal-clip" data-orientation={photo.orientation}>
-                    <Image 
-                      src={photo.src} 
-                      alt={photo.alt}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="related-photo-image"
-                    />
+            {/* ─── 2. ARTICLE HEADER ─── */}
+            <header className="journal-page-header">
+              <div className="journal-page-header__meta reveal-up">
+                {entry.date && <span className="editorial-meta">{entry.date}</span>}
+                {readingTime && <span className="editorial-meta">{readingTime}</span>}
+                {trail && (
+                  <span className="editorial-meta">
+                    TRAIL — {trail.name.toUpperCase()}
+                  </span>
+                )}
+                {entry.tags && entry.tags.length > 0 && (
+                  <div className="journal-page-header__tags">
+                    {entry.tags.map((tag) => (
+                      <span key={tag} className="editorial-meta journal-page-tag">
+                        #{tag}
+                      </span>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
-            </section>
-          )}
 
-          {/* Related Trail */}
-          {trail && (
-            <section className="journal-related-trail reveal-up-scroll">
-              <hr className="journal-rule" />
-              <div className="related-trail-content">
-                <span className="editorial-meta">RELATED TRAIL</span>
-                <Link href={`/trails/${trail.slug}`} className="related-trail-link">
-                  <h3 className="editorial-headline" style={{ fontSize: "clamp(24px, 3vw, 40px)", marginTop: "var(--space-2)" }}>
-                    {trail.name}
-                  </h3>
-                </Link>
-                {trail.location && <p className="editorial-body" style={{ marginTop: "var(--space-4)" }}>{trail.location}</p>}
+              <h1 className="journal-page-title editorial-title reveal-up">
+                {entry.title}
+              </h1>
+
+              {entry.excerpt && (
+                <p className="journal-page-excerpt editorial-body reveal-up">
+                  {entry.excerpt}
+                </p>
+              )}
+
+              <div className="journal-page-divider" />
+            </header>
+
+            {/* ─── 3. COVER PHOTOGRAPH ─── */}
+            {coverPhoto && (
+              <div className="journal-hero-container">
+                <div
+                  className="journal-hero-wrap reveal-clip"
+                  data-orientation={coverPhoto.orientation || "landscape"}
+                >
+                  <Image
+                    src={coverPhoto.src}
+                    alt={coverPhoto.alt || entry.title}
+                    fill
+                    priority
+                    sizes="100vw"
+                    className="journal-hero-image"
+                  />
+                </div>
+                {coverPhoto.shortCaption && (
+                  <p className="journal-hero-caption editorial-meta reveal-up">
+                    {coverPhoto.shortCaption}
+                  </p>
+                )}
               </div>
-            </section>
-          )}
+            )}
 
-          {/* More from Journal */}
-          {moreEntries.length > 0 && (
-            <section className="journal-more-entries">
-              <hr className="journal-rule" />
-              <h2 className="editorial-meta reveal-up-scroll" style={{ marginBottom: "var(--space-8)" }}>MORE FROM THE JOURNAL</h2>
-              <div className="more-entries-list">
-                {moreEntries.map(moreEntry => (
-                  <Link href={`/journal/${moreEntry.slug}`} key={moreEntry.id} className="more-entry-link reveal-up-scroll">
-                    <span className="editorial-meta">{moreEntry.date || "JOURNAL"}</span>
-                    <h3 className="editorial-headline" style={{ fontSize: "clamp(20px, 2.5vw, 32px)", marginTop: "var(--space-2)" }}>
-                      {moreEntry.title}
+            {/* ─── 4. ARTICLE BODY ─── */}
+            {entry.body && (
+              <section className="journal-article-section journal-article-body">
+                <div className="journal-reading-column">
+                  {renderBodyContent(entry.body)}
+                </div>
+              </section>
+            )}
+
+            {/* ─── 5. RELATED PHOTOGRAPHS ─── */}
+            {relatedPhotos.length > 0 && (
+              <section className="journal-article-section journal-related-photos-section">
+                <div className="journal-section-header">
+                  <span className="editorial-meta">PHOTOGRAPHS FROM THIS ESSAY</span>
+                  <div className="journal-section-divider" />
+                </div>
+
+                <div className="journal-related-photos-grid">
+                  {relatedPhotos.map((photo, i) => (
+                    <figure key={photo.id} className="journal-related-photo-card">
+                      <div
+                        className="journal-related-photo-wrap reveal-clip"
+                        data-orientation={photo.orientation || "landscape"}
+                      >
+                        <Image
+                          src={photo.src}
+                          alt={photo.alt || photo.title}
+                          fill
+                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                          className="journal-related-photo-image"
+                        />
+                      </div>
+                      <figcaption className="journal-related-photo-caption">
+                        <span className="editorial-meta">
+                          {(i + 1).toString().padStart(2, "0")} — {photo.title}
+                        </span>
+                        {photo.shortCaption && (
+                          <p className="editorial-meta photo-caption-text">
+                            {photo.shortCaption}
+                          </p>
+                        )}
+                        {photo.photographerNote && (
+                          <p className="editorial-body photo-note-text">
+                            &ldquo;{photo.photographerNote}&rdquo;
+                          </p>
+                        )}
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* ─── 6. RELATED TRAIL ─── */}
+            {trail && (
+              <section className="journal-article-section journal-related-trail-section">
+                <div className="journal-section-header">
+                  <span className="editorial-meta">EXPEDITION ARCHIVE</span>
+                  <div className="journal-section-divider" />
+                </div>
+
+                <Link href={`/trails/${trail.slug}`} className="journal-related-trail-card">
+                  <div className="journal-related-trail-info">
+                    <span className="editorial-meta">JOURNEY CONNECTED TO THIS WRITING</span>
+                    <h3 className="journal-related-trail-title editorial-headline">
+                      {trail.name}
                     </h3>
-                  </Link>
-                ))}
+                    {trail.location && (
+                      <p className="editorial-meta">
+                        {trail.location}{trail.country ? `, ${trail.country}` : ""}
+                      </p>
+                    )}
+                    {trail.shortDescription && (
+                      <p className="editorial-body journal-related-trail-desc">
+                        {trail.shortDescription}
+                      </p>
+                    )}
+                  </div>
+                  <span className="journal-related-trail-cta">
+                    <span>EXPLORE TRAIL</span>
+                    <span className="journal-action-arrow" aria-hidden="true">→</span>
+                  </span>
+                </Link>
+              </section>
+            )}
+
+            {/* ─── 7. MORE FROM JOURNAL ─── */}
+            {moreEntries.length > 0 && (
+              <section className="journal-article-section journal-more-section">
+                <div className="journal-section-header">
+                  <span className="editorial-meta">FURTHER READING</span>
+                  <div className="journal-section-divider" />
+                </div>
+
+                <div className="journal-more-grid">
+                  {moreEntries.map((moreEntry) => (
+                    <Link
+                      href={`/journal/${moreEntry.slug}`}
+                      key={moreEntry.id}
+                      className="journal-more-card"
+                    >
+                      <div className="journal-more-card__meta">
+                        {moreEntry.date && (
+                          <span className="editorial-meta">{moreEntry.date}</span>
+                        )}
+                        {moreEntry.body && (
+                          <span className="editorial-meta">
+                            {calculateReadingTime(moreEntry.body)}
+                          </span>
+                        )}
+                      </div>
+                      <h4 className="journal-more-card__title">
+                        {moreEntry.title}
+                      </h4>
+                      {moreEntry.excerpt && (
+                        <p className="journal-more-card__excerpt editorial-body">
+                          {moreEntry.excerpt}
+                        </p>
+                      )}
+                      <span className="journal-more-card__link">
+                        <span>READ DISPATCH</span>
+                        <span className="journal-action-arrow" aria-hidden="true">→</span>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* ─── 8. CLOSING ─── */}
+            <footer className="journal-page-footer">
+              <div className="journal-page-divider" />
+              <div className="journal-footer-nav">
+                <Link href="/journal" className="journal-footer-back">
+                  <span className="journal-back-arrow" aria-hidden="true">←</span>
+                  <span>BACK TO JOURNAL</span>
+                </Link>
               </div>
-            </section>
-          )}
+            </footer>
 
-          <footer className="journal-page-footer reveal-up-scroll">
-            <hr className="journal-rule" style={{ marginBottom: "var(--space-12)" }} />
-            <Link href="/journal" className="journal-page-back">
-              ← BACK TO JOURNAL
-            </Link>
-          </footer>
-
+          </div>
         </div>
-      </div>
-      <Footer />
-    </main>
+        <Footer />
+      </main>
     </>
   );
 }

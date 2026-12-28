@@ -1,67 +1,256 @@
 /* components/navigation/footer.css */
 
+/* ═══════════════════════════════════════════════════════════════════════
+   EDITORIAL FOOTER
+   A symmetrical, balanced closing page for the photography journal.
+   ═══════════════════════════════════════════════════════════════════════ */
+
 .editorial-footer {
   width: 100%;
-  padding: var(--space-24) 0 var(--space-12);
+  margin-top: clamp(80px, 14vh, 160px);
+  padding: var(--space-20) 0 var(--space-12);
   border-top: 1px dotted var(--color-line);
-  margin-top: 25vh;
-  /* Background inherits from page via transparency, so it sits naturally in any theme */
   background: transparent;
   color: var(--nav-color, var(--color-ink));
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  box-sizing: border-box;
 }
 
+/* ─── Main Footer Grid ─── */
 .footer-grid {
   display: grid;
   grid-template-columns: repeat(var(--grid-columns), 1fr);
-  gap: var(--grid-gap);
-  align-items: end;
+  column-gap: var(--grid-gap);
+  row-gap: var(--space-12);
+  align-items: start;
 }
 
+/* ─── Section A: Brand Identity ─── */
 .footer-brand {
-  grid-column: 1 / span 3;
-}
-
-.footer-nav {
-  grid-column: 5 / span 4;
+  grid-column: 1 / span 5;
   display: flex;
-  gap: var(--space-8);
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
-.footer-link {
+.footer-brand-title {
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: inherit;
   text-decoration: none;
-  opacity: 0.6;
-  transition: opacity 0.3s;
+  transition: opacity 0.25s var(--ease-out);
 }
 
-.footer-link:hover {
-  opacity: 1;
+.footer-brand-title:hover {
+  opacity: 0.65;
 }
 
-.footer-meta {
-  grid-column: 10 / span 3;
-  text-align: right;
+.footer-brand-title:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: 4px;
+}
+
+.footer-brand-description {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-ink-soft);
+  max-width: 36ch;
+  margin: 0;
+  opacity: 0.85;
+}
+
+.footer-brand-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  margin-top: var(--space-2);
+}
+
+.footer-meta-sep {
   opacity: 0.5;
 }
 
+/* ─── Section B: Navigation Groups ─── */
+.footer-nav-groups {
+  grid-column: 7 / span 6;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  column-gap: var(--grid-gap);
+  row-gap: var(--space-8);
+}
+
+.footer-nav-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.footer-nav-heading {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  margin: 0;
+  font-weight: 400;
+}
+
+.footer-nav-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.footer-nav-link {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.4;
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.75;
+  transition:
+    opacity 0.25s var(--ease-out),
+    transform 0.25s var(--ease-out);
+  display: inline-block;
+  padding: 2px 0;
+}
+
+.footer-nav-link:hover {
+  opacity: 1;
+  transform: translateX(3px);
+}
+
+.footer-nav-link:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: 4px;
+}
+
+/* ─── Section C: Footer Closing Line ─── */
+.footer-closing-line {
+  margin-top: var(--space-16);
+  padding-top: var(--space-6);
+  border-top: 1px dotted var(--color-line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.footer-copyright {
+  margin: 0;
+}
+
+.footer-back-to-top {
+  background: transparent;
+  border: none;
+  padding: var(--space-2) 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.25s var(--ease-out), transform 0.25s var(--ease-out);
+}
+
+.footer-back-to-top:hover {
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+.footer-back-to-top:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: 4px;
+}
+
+.footer-arrow-icon {
+  font-size: 12px;
+  line-height: 1;
+  transition: transform 0.25s var(--ease-out);
+}
+
+.footer-back-to-top:hover .footer-arrow-icon {
+  transform: translateY(-2px);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   RESPONSIVE FOOTER BEHAVIOR
+   ═══════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 1024px) {
+  .footer-brand {
+    grid-column: 1 / span 5;
+  }
+  .footer-nav-groups {
+    grid-column: 6 / span 7;
+  }
+}
+
 @media (max-width: 768px) {
+  .editorial-footer {
+    padding: var(--space-16) 0 var(--space-8);
+  }
+
   .footer-grid {
     grid-template-columns: 1fr;
-    row-gap: var(--space-12);
+    row-gap: var(--space-10);
   }
-  
-  .footer-brand,
-  .footer-nav,
-  .footer-meta {
-    grid-column: 1 / span 1;
-    text-align: left;
+
+  .footer-brand {
+    grid-column: 1 / -1;
   }
-  
-  .footer-nav {
+
+  .footer-brand-description {
+    max-width: 100%;
+  }
+
+  .footer-nav-groups {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, 1fr);
+    column-gap: var(--space-8);
+  }
+
+  .footer-closing-line {
+    margin-top: var(--space-12);
     flex-direction: column;
-    gap: var(--space-4);
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .footer-back-to-top {
+    align-self: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .footer-nav-groups {
+    grid-template-columns: repeat(2, 1fr);
+    column-gap: var(--space-6);
+  }
+
+  .footer-nav-link {
+    font-size: 13px;
   }
 }

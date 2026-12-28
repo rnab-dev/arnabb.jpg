@@ -2,7 +2,7 @@
 
 .project-page {
   min-height: 100vh;
-  padding: 15vh 0 10vh;
+  padding: var(--page-padding-top) 0 var(--page-padding-bottom);
   transition: background-color 0.8s ease;
 }
 
@@ -24,13 +24,24 @@
 
 .project-page-meta-row {
   display: flex;
-  gap: var(--space-8);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
   opacity: 0.6;
+}
+
+.story-intro-description {
+  grid-column: 4 / span 6;
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  padding: 0;
+  margin: 0 auto;
 }
 
 .project-page-primary {
   grid-column: 3 / span 8;
   position: relative;
+  display: block;
   aspect-ratio: 3 / 4;
   margin-bottom: clamp(100px, 20vh, 200px); /* Massive negative space below hero */
 }
@@ -133,6 +144,7 @@
 
 /* ─── SHARED UTILS ─── */
 .project-page-image-wrap {
+  display: block;
   width: 100%;
   height: 100%;
   position: relative;
@@ -158,6 +170,10 @@
 }
 
 .project-page-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4);
   text-decoration: none;
   opacity: 0.6;
   transition: opacity 0.3s;
@@ -171,25 +187,35 @@
 }
 
 /* ─── ANIMATIONS ─── */
-.reveal-up {
+.project-page .reveal-up {
   opacity: 0;
   transform: translateY(30px);
 }
 
-.reveal-clip {
+.project-page .reveal-clip {
   opacity: 0;
   clip-path: inset(15% 0% 15% 0%);
 }
 
 /* ─── MOBILE ─── */
 @media (max-width: 768px) {
+  .project-page-meta-row {
+    gap: var(--space-2) var(--space-4);
+  }
+
   .project-page-primary {
-    grid-column: 1 / span 12;
+    grid-column: 1 / -1;
   }
   
   .story-block {
     margin-bottom: var(--space-24);
     row-gap: var(--space-12);
+  }
+
+  .story-intro-description {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 0;
   }
 
   .story-asymmetric-dominant,

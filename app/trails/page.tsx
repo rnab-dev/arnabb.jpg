@@ -8,19 +8,32 @@ export const metadata: Metadata = {
 };
 
 export default async function TrailsIndexPage() {
-  const publishedTrails = await getPublishedTrails();
-  
-  const enriched = await Promise.all(
-    publishedTrails.map(async (trail) => {
-      const coverPhoto = await getTrailCoverPhoto(trail.id);
-      const allPhotos = await getTrailPhotos(trail.id);
-      return {
-        trail,
-        coverPhoto,
-        photoCount: allPhotos.length,
-      };
-    })
-  );
+  try {
+    const publishedTrails = await getPublishedTrails();
+    
+    const enriched = await Promise.all(
+      publishedTrails.map(async (trail) => {
+        try {
+          const coverPhoto = await getTrailCoverPhoto(trail.id);
+          const allPhotos = await getTrailPhotos(trail.id);
+          return {
+            trail,
+            coverPhoto,
+            photoCount: allPhotos.length,
+          };
+        } catch {
+          return {
+            trail,
+            coverPhoto: null,
+            photoCount: 0,
+          };
+        }
+      })
+    );
 
-  return <TrailsClient trailsData={enriched} />;
+    return <TrailsClient trailsData={enriched} />;
+  } catch (error) {
+    console.error("Failed to load trails:", error);
+    return <TrailsClient trailsData={[]} />;
+  }
 }

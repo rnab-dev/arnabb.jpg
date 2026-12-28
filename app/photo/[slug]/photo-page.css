@@ -2,8 +2,7 @@
 
 .photo-page {
   min-height: 100vh;
-  padding-top: var(--space-24);
-  padding-bottom: var(--space-24);
+  padding: var(--page-padding-top) 0 var(--page-padding-bottom);
   background-color: var(--color-editorial-ivory);
   transition: background-color 0.8s ease;
 }
@@ -28,6 +27,8 @@
   grid-column: 1 / -1;
   position: relative;
   width: 100%;
+  aspect-ratio: 4 / 3;
+  display: block;
   margin-bottom: var(--space-24);
   background-color: var(--color-paper-soft);
   overflow: hidden;
@@ -141,9 +142,18 @@
 }
 
 .photo-nav-back {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   text-align: center;
   text-decoration: none;
   color: var(--color-ink);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) var(--space-4);
   transition: opacity var(--duration-fast) var(--ease-out);
 }
 
@@ -171,8 +181,10 @@
 
 .related-photo-item {
   position: relative;
+  display: block;
   flex: 0 0 auto;
   width: 300px;
+  aspect-ratio: 4 / 3;
   background-color: var(--color-paper-soft);
   overflow: hidden;
 }
@@ -211,11 +223,6 @@
 }
 
 @media (max-width: 768px) {
-  .photo-page {
-    padding-top: var(--space-16);
-    padding-bottom: var(--space-16);
-  }
-
   .photo-info-spread {
     grid-template-columns: 1fr;
     gap: var(--space-12);
