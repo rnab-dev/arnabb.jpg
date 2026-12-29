@@ -4,10 +4,11 @@
 .archive-header h1 { margin: 0; font-size: clamp(76px, 10.5vw, 160px); font-weight: 500; letter-spacing: -.085em; line-height: .85; }
 .archive-header h1 span { color: var(--color-accent); }
 .archive-header__main p { max-width: 31ch; margin: 0 0 10px; font-size: clamp(16px, 1.4vw, 21px); line-height: 1.35; }
-.archive-controls { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(160px, 240px); gap: 12px 32px; padding: 16px 0 10px; border-top: 1px solid var(--color-ink); }
+.archive-controls { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(160px, 240px); gap: 12px 32px; padding: 16px 0 10px; border-top: 1px solid var(--color-line); }
 .archive-controls label { display: flex; flex-direction: column; gap: 9px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
 .archive-controls input, .archive-controls select { width: 100%; min-height: 42px; border: 0; border-bottom: 1px solid var(--color-line); border-radius: 0; background: transparent; color: var(--color-ink); font: 500 17px var(--font-sans); outline-offset: 3px; }
-.archive-controls input::placeholder { color: #77736c; }
+.archive-controls input::placeholder { color: #ada497; }
+.archive-controls select option { background: #101010; color: #f0ece3; }
 .archive-categories { grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 5px 20px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .archive-categories legend { float: left; width: 100%; margin-bottom: 2px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
 .archive-categories button, .archive-results button, .archive-empty button { min-height: 44px; border: 0; border-bottom: 1px solid transparent; background: none; color: inherit; font: 500 13px var(--font-sans); cursor: pointer; }
@@ -18,4 +19,6 @@
 .archive-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; min-height: 42vh; padding: 65px 0; }
 .archive-empty p { margin: 0; font-size: clamp(32px, 5vw, 64px); letter-spacing: -.06em; }
 .archive-empty span { max-width: 38ch; line-height: 1.5; }
-@media(max-width: 600px) { .archive-page { padding: 100px 0 80px; } .archive-header { margin-bottom: 28px; } .archive-header__main { display: block; padding-top: 25px; } .archive-header h1 { font-size: clamp(69px, 20vw, 105px); } .archive-header__main p { margin-top: 22px; font-size: 16px; } .archive-controls { grid-template-columns: 1fr; gap: 16px; } .archive-categories { grid-column: 1; gap: 3px 17px; } .archive-results { margin-top: 8px; } }
+.archive-page .publication-kicker { border-color: var(--color-line); }
+.archive-page .photo-gallery__image { background: #101010; }
+@media(max-width: 600px) { .archive-page { padding: 100px 0 80px; } .archive-header { margin-bottom: 28px; } .archive-header__main { display: block; padding-top: 25px; } .archive-header h1 { font-size: clamp(69px, 20vw, 105px); } .archive-header__main p { margin-top: 22px; font-size: 16px; } .archive-controls { grid-template-columns: 1fr; gap: 16px; } .archive-controls label, .archive-categories legend { font-size: 12px; } .archive-categories { grid-column: 1; gap: 3px 17px; } .archive-results { margin-top: 8px; } }

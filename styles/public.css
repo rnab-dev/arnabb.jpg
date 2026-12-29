@@ -93,6 +93,38 @@ body:has(.global-nav) .editorial-meta {
 .publication-dark { background: #171715; color: #f1efe8; }
 .publication-paper { background: #f1efe8; color: #171715; }
 
+/* The archive and photograph viewer share one dark exhibition environment. */
+html:has(:is(.archive-page, .photo-page)) { background: #101010; }
+body:has(:is(.archive-page, .photo-page)) {
+  --page-bg: #101010;
+  --color-paper: #101010;
+  --color-ink: #f0ece3;
+  --color-ink-soft: #d8d0c4;
+  --color-muted: #b8afa3;
+  --color-line: #303030;
+  --color-accent: #c78263;
+}
+body:has(:is(.archive-page, .photo-page)) .global-nav {
+  background: #101010;
+  border-color: #303030;
+  color: #f0ece3;
+}
+body:has(:is(.archive-page, .photo-page)) .global-nav__symbol,
+body:has(:is(.archive-page, .photo-page)) .footer-brand__symbol { color: #c78263; }
+body:has(:is(.archive-page, .photo-page)) .editorial-footer {
+  background: #101010;
+  color: #f0ece3;
+  border-top: 1px solid #303030;
+}
+body:has(:is(.archive-page, .photo-page)) .footer-nav a,
+body:has(:is(.archive-page, .photo-page)) .footer-contact a,
+body:has(:is(.archive-page, .photo-page)) .footer-bottom { border-color: #303030; }
+body:has(:is(.archive-page, .photo-page)) .footer-signature { color: #d8d0c4; }
+body:has(:is(.archive-page, .photo-page)) :is(.global-nav, .editorial-footer) :is(a, button):focus-visible {
+  outline-color: #d59a7f;
+}
+body:has(:is(.archive-page, .photo-page)) ::selection { background: #c78263; color: #101010; }
+
 /* One brief page arrival, with visible HTML throughout and native scrolling. */
 @media (prefers-reduced-motion: no-preference) {
   body:has(.global-nav) main:not(.wandering-home):not(.editorial-admin-main) {
