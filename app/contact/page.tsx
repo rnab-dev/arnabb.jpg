@@ -1,60 +1,52 @@
-"use client";
-
-import React, { useEffect, useRef } from "react";
-import { gsap } from "gsap";
-import RouteTheme from "../../components/theme/RouteTheme";
+import Link from "next/link";
+import type { Metadata } from "next";
 import Footer from "../../components/navigation/Footer";
 import "./contact.css";
 
+export const metadata: Metadata = {
+  title: "Contact — Trails of Light",
+  description: "Contact Arnab about photographs, collaborations and conversations.",
+};
+
 export default function ContactPage() {
-  const mainRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !mainRef.current) return;
-
-    const ctx = gsap.context(() => {
-      const revealUps = mainRef.current?.querySelectorAll(".reveal-up");
-      if (revealUps && revealUps.length > 0) {
-        gsap.fromTo(revealUps, 
-          { opacity: 0, y: 30 },
-          { opacity: 1, y: 0, duration: 1.2, stagger: 0.2, ease: "power3.out", delay: 0.1 }
-        );
-      }
-    }, mainRef);
-
-    return () => {
-      ctx.revert();
-    };
-  }, []);
-
   return (
     <>
-      <RouteTheme bg="#F4D928" nav="#111111" />
-      <main className="contact-page" ref={mainRef}>
-      <div className="editorial-container contact-content">
-        <div className="editorial-grid">
-          
-          <h1 className="contact-title reveal-up">
-            LET'S MAKE<br />
-            SOMETHING<br />
-            VISIBLE.
-          </h1>
-
-          <div className="contact-details reveal-up">
-            <div>
-              <span style={{ opacity: 0.5, display: "block", marginBottom: "4px" }}>INQUIRIES</span>
-              <a href="mailto:hello@trailsoflight.com" className="contact-link">hello@trailsoflight.com</a>
-            </div>
-            <div style={{ marginTop: "var(--space-8)" }}>
-              <span style={{ opacity: 0.5, display: "block", marginBottom: "4px" }}>SOCIAL</span>
-              <a href="#" className="contact-link" aria-label="Instagram Placeholder">INSTAGRAM (COMING SOON)</a>
-            </div>
+      <main className="contact-page publication-paper">
+        <div className="publication-container">
+          <div className="publication-kicker">
+            <span>Contact / Arnab</span>
+            <span>Trails of Light</span>
           </div>
-
+          <header className="contact-page__header">
+            <span className="publication-label">An open invitation</span>
+            <h1>
+              Let’s <em>talk.</em>
+            </h1>
+            <p>About a photograph, a place, a collaboration, or something you noticed along the way.</p>
+          </header>
+          <section className="contact-page__ways" aria-label="Ways to get in touch">
+            <div className="contact-page__row">
+              <span className="publication-label">Write</span>
+              <a href="mailto:its.arnova@gmail.com">
+                its.arnova@gmail.com <span aria-hidden="true">↗</span>
+              </a>
+              <p>For photography conversations, image use and enquiries.</p>
+            </div>
+            <div className="contact-page__row">
+              <span className="publication-label">Follow</span>
+              <a href="https://www.instagram.com/arnabb.jpg/" target="_blank" rel="noopener noreferrer">
+                @arnabb.jpg <span aria-hidden="true">↗</span>
+              </a>
+              <p>Photographs and observations on Instagram.</p>
+            </div>
+          </section>
+          <div className="contact-page__ending">
+            <span>Or keep looking</span>
+            <Link href="/archive">Explore the archive ↗</Link>
+          </div>
         </div>
-      </div>
+      </main>
       <Footer />
-    </main>
     </>
   );
 }

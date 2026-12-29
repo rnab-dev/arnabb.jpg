@@ -1,0 +1,117 @@
+{
+  "favicon": 200,
+  "results": [
+    {
+      "route": "about",
+      "width": 1440,
+      "status": 200,
+      "heading": "Still learning to see.",
+      "overflow": false,
+      "footerSignature": "by Arnab",
+      "links": [
+        "/archive",
+        "/work",
+        "/contact"
+      ],
+      "images": [
+        {
+          "loaded": true,
+          "ratioDelta": 0.0005111303239710985
+        },
+        {
+          "loaded": true,
+          "ratioDelta": 0
+        }
+      ],
+      "errors": []
+    },
+    {
+      "route": "information",
+      "width": 1440,
+      "status": 200,
+      "heading": "A guide to the archive.",
+      "overflow": false,
+      "footerSignature": "by Arnab",
+      "links": [
+        "/work",
+        "/archive",
+        "/trails",
+        "/journal",
+        "/contact"
+      ],
+      "images": [],
+      "errors": []
+    },
+    {
+      "route": "contact",
+      "width": 1440,
+      "status": 200,
+      "heading": "Let’s talk.",
+      "overflow": false,
+      "footerSignature": "by Arnab",
+      "links": [
+        "mailto:its.arnova@gmail.com",
+        "https://www.instagram.com/arnabb.jpg/",
+        "/archive"
+      ],
+      "images": [],
+      "errors": []
+    },
+    {
+      "route": "about",
+      "width": 390,
+      "status": 200,
+      "heading": "Still learning to see.",
+      "overflow": false,
+      "footerSignature": "by Arnab",
+      "links": [
+        "/archive",
+        "/work",
+        "/contact"
+      ],
+      "images": [
+        {
+          "loaded": true,
+          "ratioDelta": 0.0021318826729397333
+        },
+        {
+          "loaded": true,
+          "ratioDelta": 0
+        }
+      ],
+      "errors": []
+    },
+    {
+      "route": "information",
+      "width": 390,
+      "status": 200,
+      "heading": "A guide to the archive.",
+      "overflow": false,
+      "footerSignature": "by Arnab",
+      "links": [
+        "/work",
+        "/archive",
+        "/trails",
+        "/journal",
+        "/contact"
+      ],
+      "images": [],
+      "errors": []
+    },
+    {
+      "route": "contact",
+      "width": 390,
+      "status": 200,
+      "heading": "Let’s talk.",
+      "overflow": false,
+      "footerSignature": "by Arnab",
+      "links": [
+        "mailto:its.arnova@gmail.com",
+        "https://www.instagram.com/arnabb.jpg/",
+        "/archive"
+      ],
+      "images": [],
+      "errors": []
+    }
+  ]
+}

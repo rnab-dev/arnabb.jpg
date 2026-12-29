@@ -1,172 +1,100 @@
-"use client";
-
-import React, { useEffect, useRef } from "react";
-import Image from "next/image";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import RouteTheme from "../../components/theme/RouteTheme";
+import Link from "next/link";
+import type { Metadata } from "next";
 import Footer from "../../components/navigation/Footer";
 import "./information.css";
 
+export const metadata: Metadata = {
+  title: "Information — Trails of Light",
+  description: "A guide to the photographic archive, its series, journeys and writings.",
+};
+
+const sections = [
+  {
+    number: "01",
+    title: "Selected Works",
+    href: "/work",
+    description: "Curated photography series. Each brings photographs together as a considered body of work.",
+  },
+  {
+    number: "02",
+    title: "Archive",
+    href: "/archive",
+    description: "The complete published photographic collection, open to browse and search.",
+  },
+  {
+    number: "03",
+    title: "Trails",
+    href: "/trails",
+    description:
+      "Travel experiences told through photographs, observations and practical notes from Arnab or approved contributors.",
+  },
+  {
+    number: "04",
+    title: "Journal",
+    href: "/journal",
+    description: "Essays, personal stories and notes on the things noticed along the way.",
+  },
+];
+
 export default function InformationPage() {
-  const mainRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !mainRef.current) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-
-    gsap.registerPlugin(ScrollTrigger);
-
-    const ctx = gsap.context(() => {
-      const revealUps = mainRef.current?.querySelectorAll(".reveal-up");
-      if (revealUps && revealUps.length > 0) {
-        gsap.to(revealUps, {
-          opacity: 1,
-          y: 0,
-          duration: 1.2,
-          stagger: 0.15,
-          ease: "power3.out",
-          delay: 0.1
-        });
-      }
-
-      const images = mainRef.current?.querySelectorAll<HTMLElement>(".reveal-clip") || [];
-      images.forEach((imgWrap) => {
-        const img = imgWrap.querySelector("img");
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: imgWrap,
-            start: "top 85%",
-            toggleActions: "play none none none"
-          }
-        });
-
-        tl.fromTo(imgWrap, 
-          { clipPath: "inset(15% 0% 15% 0%)", opacity: 0 },
-          { clipPath: "inset(0% 0% 0% 0%)", opacity: 1, duration: 1.5, ease: "power3.inOut" }
-        );
-        
-        if (img) {
-          tl.fromTo(img,
-            { scale: 1.05 },
-            { scale: 1, duration: 1.5, ease: "power3.inOut" },
-            "<"
-          );
-        }
-      });
-    }, mainRef);
-
-    return () => {
-      ctx.revert();
-    };
-  }, []);
-
   return (
     <>
-      <RouteTheme theme="black" />
-      <main className="info-page" ref={mainRef}>
-      <div className="editorial-container">
-        <div className="editorial-grid">
-          
-          <header className="info-header reveal-up">
-            <h1 className="info-title">INFORMATION</h1>
+      <main className="information-page publication-paper">
+        <div className="publication-container">
+          <header className="information-page__header">
+            <div className="publication-kicker">
+              <span>Information / 04 parts</span>
+              <span>Trails of Light</span>
+            </div>
+            <div className="information-page__intro">
+              <h1>
+                A guide to <em>the archive.</em>
+              </h1>
+              <p>
+                Trails of Light is an independent photographic publication. These four spaces offer different
+                ways into the same growing collection.
+              </p>
+            </div>
           </header>
-
-          <section className="info-section">
-            <h2 className="info-section-title reveal-up">THE ARCHIVE</h2>
-            <div className="info-section-content reveal-up">
-              <p>
-                Trails of Light functions as an evolving photographic archive. Rather than presenting isolated works, the intention is to build a cumulative map of observations over time, organized by light, geometry, and environment.
-              </p>
+          <nav className="information-page__index" aria-label="Explore the publication">
+            {sections.map((section) => (
+              <Link href={section.href} className="information-page__item" key={section.href}>
+                <span className="information-page__number">{section.number}</span>
+                <h2>{section.title}</h2>
+                <p>{section.description}</p>
+                <span className="information-page__arrow" aria-hidden="true">
+                  ↗
+                </span>
+              </Link>
+            ))}
+          </nav>
+          <section className="information-page__practical" aria-labelledby="information-practical">
+            <div className="publication-kicker">
+              <span>Questions &amp; contributions</span>
+              <span>In conversation</span>
+            </div>
+            <div>
+              <h2 id="information-practical">
+                A note on photographs <em>and people.</em>
+              </h2>
+              <div className="information-page__practical-copy">
+                <p>
+                  The photographs here are presented as part of this archive. For image use or attribution
+                  questions, write to Arnab directly.
+                </p>
+                <p>
+                  Trails can include experiences from Arnab or approved contributors. If you have a
+                  contribution or collaboration in mind, start a conversation.
+                </p>
+                <Link href="/contact" className="publication-link">
+                  Contact Arnab ↗
+                </Link>
+              </div>
             </div>
           </section>
-
-          <div className="info-image-full reveal-clip">
-            <Image 
-              src="/images/portfolio/IMG_2055.jpg" 
-              alt="Structure"
-              fill
-              priority
-              sizes="(max-width: 1024px) 100vw, 80vw"
-              className="info-image"
-            />
-          </div>
-
-          <section className="info-section">
-            <h2 className="info-section-title reveal-up">CATEGORIES</h2>
-            <div className="info-section-content reveal-up">
-              <ul className="info-list">
-                <li><span>OBSERVATIONS</span><span>Everyday moments and places</span></li>
-                <li><span>LIGHT STUDIES</span><span>Landscape as meditation</span></li>
-                <li><span>ARCHITECTURAL DETAILS</span><span>Geometry of the built environment</span></li>
-              </ul>
-            </div>
-          </section>
-
-          <section className="info-section">
-            <h2 className="info-section-title reveal-up">AVAILABILITY</h2>
-            <div className="info-section-content reveal-up">
-              <p>
-                [ARE PRINTS AVAILABLE? YES/NO: State whether prints are available for purchase or if the archive is currently digital-only.]
-              </p>
-              <p>
-                [ARE YOU ACCEPTING COMMISSIONS? YES/NO: State if you are open to editorial, architectural, or commercial commissions.]
-              </p>
-            </div>
-          </section>
-
-          <div className="info-image-split reveal-clip">
-            <Image 
-              src="/images/portfolio/IMG_2494.JPG" 
-              alt="Silhouette"
-              fill
-              sizes="(max-width: 768px) 100vw, 40vw"
-              className="info-image"
-            />
-          </div>
-
-          <section className="info-section">
-            <h2 className="info-section-title reveal-up">CONTACT</h2>
-            <div className="info-section-content reveal-up">
-              <ul className="info-list" style={{ borderBottom: "none" }}>
-                <li>
-                  <span>EMAIL</span>
-                  <a href="mailto:[YOUR EMAIL]" className="info-link">[YOUR EMAIL]</a>
-                </li>
-                <li>
-                  <span>INSTAGRAM</span>
-                  <a href="[YOUR SOCIAL LINK]" target="_blank" rel="noreferrer" className="info-link">[YOUR INSTAGRAM HANDLE]</a>
-                </li>
-              </ul>
-            </div>
-          </section>
-
-          <section className="info-section">
-            <h2 className="info-section-title reveal-up">COPYRIGHT</h2>
-            <div className="info-section-content reveal-up">
-              <p>
-                All photographs and content are the exclusive property of Arnab Pradhan.
-                [ANY SPECIFIC RESTRICTIONS: e.g., Images may not be reproduced, copied, or used without written permission.]
-              </p>
-            </div>
-          </section>
-
-          <div className="info-image-full reveal-clip" style={{ marginTop: 0 }}>
-            <Image 
-              src="/images/portfolio/IMG_2270.jpg" 
-              alt="Glow"
-              fill
-              sizes="(max-width: 1024px) 100vw, 80vw"
-              className="info-image"
-            />
-          </div>
-
         </div>
-      </div>
+      </main>
       <Footer />
-    </main>
     </>
   );
 }
