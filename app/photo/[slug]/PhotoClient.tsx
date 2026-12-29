@@ -88,7 +88,7 @@ export default function PhotoClient({ photo, adjacent, related, project, trail, 
   return <>
     <main className="photo-page" style={fitWidth}>
       <div className="publication-container">
-        <div className="publication-kicker"><span>Photograph / {String(photo.sortOrder).padStart(2, "0")}</span><Link href={returnHref}>{returnHref.startsWith("/work/") ? "Back to series" : "Back to archive"} ↗</Link></div>
+        <div className="publication-kicker"><span>Photograph / {String(photo.sortOrder).padStart(2, "0")}</span><Link href={returnHref}>{returnHref.startsWith("/work/") ? "Back to series" : returnHref.startsWith("/trails/") ? "Back to trail" : returnHref.startsWith("/journal/") ? "Back to essay" : "Back to archive"} ↗</Link></div>
         <header className="photo-page__header"><div><h1>{photo.title}</h1><p>{[place, photo.year].filter(Boolean).join(" · ")}</p></div><span>{photo.category?.[0] || "Photograph"}</span></header>
         <figure className="photo-page__figure">
           <div className="photo-page__image" style={{ aspectRatio: `${width} / ${height}` }}><Image src={photo.src} alt={photo.alt || photo.title} fill loading="eager" fetchPriority="high" sizes="(max-width: 600px) 90vw, (max-width: 1024px) 85vw, 80vw" /></div>
@@ -101,7 +101,7 @@ export default function PhotoClient({ photo, adjacent, related, project, trail, 
         </div>
         <div className="photo-page__actions"><button type="button" onClick={copyLink} aria-live="polite">{copied ? "Link copied" : "Copy photograph link ↗"}</button>{project && <Link href={`/work/${project.slug}`}>Part of {project.title} ↗</Link>}{trail && <Link href={`/trails/${trail.slug}`}>From {trail.name} ↗</Link>}</div>
 
-        <nav className="photo-page__navigation" aria-label="Photograph navigation"><div>{adjacent.previous && <Link href={photoHref(adjacent.previous.slug)}><span>← Previous</span><strong>{adjacent.previous.title}</strong></Link>}</div><Link className="photo-page__return" href={returnHref}>{returnHref.startsWith("/work/") ? "All photographs in the series" : "Return to archive"} ↗</Link><div>{adjacent.next && <Link href={photoHref(adjacent.next.slug)}><span>Next →</span><strong>{adjacent.next.title}</strong></Link>}</div></nav>
+        <nav className="photo-page__navigation" aria-label="Photograph navigation"><div>{adjacent.previous && <Link href={photoHref(adjacent.previous.slug)}><span>← Previous</span><strong>{adjacent.previous.title}</strong></Link>}</div><Link className="photo-page__return" href={returnHref}>{returnHref.startsWith("/work/") ? "All photographs in the series" : returnHref.startsWith("/trails/") ? "Return to trail" : returnHref.startsWith("/journal/") ? "Return to essay" : "Return to archive"} ↗</Link><div>{adjacent.next && <Link href={photoHref(adjacent.next.slug)}><span>Next →</span><strong>{adjacent.next.title}</strong></Link>}</div></nav>
 
         {related.length > 0 && <section className="photo-page__related" aria-labelledby="related-title"><div className="publication-kicker"><span>Keep looking</span><span>Related photographs</span></div><h2 id="related-title">Elsewhere in <em>the archive.</em></h2><PhotoGallery photos={related} returnHref={returnHref} label="Related photographs" compact /></section>}
       </div>

@@ -1,46 +1,47 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
-import { getTrailBySlug, getTrailPhotos, getTrailCoverPhoto, getPublishedTrails } from "../../../lib/data/queries";
+import { getTrailBySlugWithStatus, getTrailPhotos, getPublishedTrails } from "../../../lib/data/queries";
+import EditorialUnavailable from "../../../components/editorial/EditorialUnavailable";
 import TrailClient from "./TrailClient";
-import { Metadata } from "next";
+import type { Metadata } from "next";
+
+const loadTrail = cache(getTrailBySlugWithStatus);
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const resolvedParams = await params;
-  const trail = await getTrailBySlug(resolvedParams.slug);
-  
+  const { item: trail, available } = await loadTrail(resolvedParams.slug);
+  if (!available) return { title: "Trails temporarily unavailable — Trails of Light" };
+
   if (!trail) {
     return { title: "Not Found" };
   }
-  
+
   return {
     title: `${trail.name} — Trails of Light`,
-    description: trail.shortDescription || `A photographic expedition through ${trail.name}.`,
+    description: trail.shortDescription || `A photographic journey through ${trail.name}.`,
   };
 }
 
 export default async function TrailPage({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
-  
-  const trail = await getTrailBySlug(resolvedParams.slug);
+
+  const { item: trail, available } = await loadTrail(resolvedParams.slug);
+  if (!available) return <EditorialUnavailable label="Trails" backHref="/trails" />;
   if (!trail) {
     notFound();
   }
-  
-  const photos = await getTrailPhotos(trail.id);
-  const coverPhoto = await getTrailCoverPhoto(trail.id);
-  
-  // Look up next published trail for seamless closing navigation
-  const publishedTrails = await getPublishedTrails();
-  const currentIndex = publishedTrails.findIndex(t => t.id === trail.id);
-  const nextTrail = currentIndex !== -1 && currentIndex < publishedTrails.length - 1
-    ? publishedTrails[currentIndex + 1]
-    : null;
 
-  return (
-    <TrailClient 
-      trail={trail}
-      photos={photos}
-      coverPhoto={coverPhoto}
-      nextTrail={nextTrail}
-    />
-  );
+  const photos = await getTrailPhotos(trail.id);
+  const coverPhoto = photos.find((photo) => photo.featured) ?? photos[0] ?? null;
+  const publishedTrails = await getPublishedTrails();
+  const relatedTrails = publishedTrails
+    .filter(
+      (item) =>
+        item.id !== trail.id &&
+        item.country &&
+        item.country.toLocaleLowerCase("en") === trail.country?.toLocaleLowerCase("en"),
+    )
+    .slice(0, 2);
+
+  return <TrailClient trail={trail} photos={photos} coverPhoto={coverPhoto} relatedTrails={relatedTrails} />;
 }

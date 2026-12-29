@@ -28,7 +28,7 @@ export default async function PhotoPage({ params, searchParams }: { params: Prom
   const { slug } = await params;
   const requestedFrom = (await searchParams).from;
   const from = typeof requestedFrom === "string" ? requestedFrom : "";
-  const returnHref = /^\/archive(?:\?[A-Za-z0-9%=&+._-]*)?$/.test(from) || /^\/work\/[a-z0-9-]+$/.test(from) ? from : "/archive";
+  const returnHref = /^\/archive(?:\?[A-Za-z0-9%=&+._-]*)?$/.test(from) || /^\/(?:work|trails|journal)\/[a-z0-9-]+$/.test(from) ? from : "/archive";
   const photos = await loadPublishedPhotos();
   const index = photos.findIndex(item => item.slug === slug);
   if (index < 0) notFound();

@@ -6,7 +6,6 @@ import ProjectModel from "../db/models/Project";
 import { Trail, Photo, JournalEntry, Project } from "../../types";
 import { trails } from "./trails";
 import { allPhotos as staticPhotos } from "./photos";
-import { journalEntries } from "./journal";
 import { projects as staticProjects } from "./projects";
 import mongoose from "mongoose";
 
@@ -108,7 +107,7 @@ function mapTrailDoc(doc: any): Trail {
 function mapPhotoDoc(doc: any): Photo {
   // Preserve perfect identity matching by looking up the id from the static artifact.
   const staticMatch = staticPhotos.find(p => p.slug === doc.slug);
-  const id = staticMatch ? staticMatch.id : `photo-${doc.slug.split('-').pop()}`;
+  const id = staticMatch ? staticMatch.id : doc._id.toString();
 
   return {
     id,
@@ -152,103 +151,65 @@ export async function getAllTrails(): Promise<Trail[]> {
 }
 
 export async function getPublishedTrails(): Promise<Trail[]> {
+  return (await getPublishedTrailsWithStatus()).items;
+}
+
+export async function getPublishedTrailsWithStatus(): Promise<{ items: Trail[]; available: boolean }> {
   try {
     await connectToDatabase();
     const docs = await TrailModel.find({ status: "PUBLISHED" }).sort({ date: -1, createdAt: -1 }).lean();
-    if (docs.length > 0) {
-      return docs.map(mapTrailDoc);
-    }
+    return { items: docs.map(mapTrailDoc), available: true };
   } catch (err) {
-    logPublicFailure("Failed to query published trails from DB, using fallback:", err);
+    logPublicFailure("Failed to query published trails from DB:", err);
+    return { items: [], available: false };
   }
-  return trails.filter(t => t.published);
 }
 
 export async function getTrailBySlug(slug: string): Promise<Trail | null> {
+  return (await getTrailBySlugWithStatus(slug)).item;
+}
+
+export async function getTrailBySlugWithStatus(slug: string): Promise<{ item: Trail | null; available: boolean }> {
   try {
     await connectToDatabase();
     const doc = await TrailModel.findOne({ slug, status: "PUBLISHED" }).lean();
-    if (doc) {
-      return mapTrailDoc(doc);
-    }
+    return { item: doc ? mapTrailDoc(doc) : null, available: true };
   } catch (err) {
-    logPublicFailure("Failed to query trail by slug from DB, using fallback:", err);
+    logPublicFailure("Failed to query trail by slug from DB:", err);
+    return { item: null, available: false };
   }
-  const trail = trails.find(t => t.slug === slug);
-  return trail || null;
 }
 
 export async function getTrailById(id: string): Promise<Trail | null> {
   try {
     await connectToDatabase();
     if (mongoose.Types.ObjectId.isValid(id)) {
-      const doc = await TrailModel.findById(id).lean();
-      if (doc) {
-        return mapTrailDoc(doc);
-      }
+      const doc = await TrailModel.findOne({ _id: id, status: "PUBLISHED" }).lean();
+      return doc ? mapTrailDoc(doc) : null;
     }
   } catch (err) {
-    logPublicFailure("Failed to query trail by ID from DB, using fallback:", err);
+    logPublicFailure("Failed to query trail by ID from DB:", err);
   }
-  const trail = trails.find(t => t.id === id);
-  return trail || null;
+  return null;
 }
 
 export async function getTrailPhotos(trailId: string): Promise<Photo[]> {
+  if (!mongoose.Types.ObjectId.isValid(trailId)) return [];
   try {
     await connectToDatabase();
-
-    // If trailId is an ObjectId, lookup the trail document's ordered photoIds first
-    if (mongoose.Types.ObjectId.isValid(trailId)) {
-      const trail = await TrailModel.findById(trailId).lean();
-      if (trail && Array.isArray(trail.photoIds) && trail.photoIds.length > 0) {
-        const docs = await PhotoModel.find({
-          _id: { $in: trail.photoIds },
-          status: "PUBLISHED",
-        }).lean();
-
-        if (docs.length > 0) {
-          const mapped = docs.map(mapPhotoDoc);
-          // Strictly preserve sequence order from trail.photoIds
-          const ordered = trail.photoIds
-            .map((pid: any) => {
-              const hex = pid.toString();
-              const matchedDoc = docs.find((d: any) => d._id.toString() === hex);
-              if (matchedDoc) {
-                return mapped.find(m => m.slug === matchedDoc.slug);
-              }
-              return mapped.find(m => m.id === hex);
-            })
-            .filter((p): p is Photo => p !== undefined);
-
-          if (ordered.length > 0) return ordered;
-        }
-      }
+    const trail = await TrailModel.findOne({ _id: trailId, status: "PUBLISHED" }).lean();
+    if (!trail) return [];
+    if (trail.photoIds?.length > 0) {
+      const docs = await PhotoModel.find({ _id: { $in: trail.photoIds }, status: "PUBLISHED" }).lean();
+      const byId = new Map(docs.map(doc => [doc._id.toString(), mapPhotoDoc(doc)]));
+      return trail.photoIds.flatMap(id => { const photo = byId.get(id.toString()); return photo ? [photo] : []; });
     }
-
-    // Fallback: search by Photo.trailId attribute
     const docs = await PhotoModel.find({ trailId, status: "PUBLISHED" }).sort({ sortOrder: 1 }).lean();
-    if (docs.length > 0) {
-      return docs.map(mapPhotoDoc);
-    }
+    return docs.map(mapPhotoDoc);
   } catch (err) {
-    logPublicFailure("Failed to query trail photos from DB, using fallback:", err);
+    logPublicFailure("Failed to query trail photos from DB:", err);
+    return [];
   }
-
-  // Fallback: lookup in static trails and static photos
-  const staticTrail = trails.find(t => t.id === trailId || t.slug === trailId);
-  if (staticTrail && Array.isArray(staticTrail.photoIds) && staticTrail.photoIds.length > 0) {
-    const fallbackResults: Photo[] = [];
-    for (const pid of staticTrail.photoIds) {
-      const match = staticPhotos.find(p => p.id === pid || p.slug === pid);
-      if (match && !fallbackResults.some(r => r.id === match.id)) {
-        fallbackResults.push(match);
-      }
-    }
-    if (fallbackResults.length > 0) return fallbackResults;
-  }
-
-  return staticPhotos.filter(p => p.trailId === trailId);
 }
 
 export async function getTrailCoverPhoto(trailId: string): Promise<Photo | null> {
@@ -266,52 +227,42 @@ export async function getTrailCoverPhoto(trailId: string): Promise<Photo | null>
 /* --- JOURNAL --- */
 
 export async function getPublishedJournalEntries(): Promise<JournalEntry[]> {
+  return (await getPublishedJournalEntriesWithStatus()).items;
+}
+
+export async function getPublishedJournalEntriesWithStatus(): Promise<{ items: JournalEntry[]; available: boolean }> {
   try {
     await connectToDatabase();
     const docs = await JournalEntryModel.find({ status: "PUBLISHED" })
-      .populate("coverImage")
       .sort({ date: -1, createdAt: -1 })
       .lean();
-    if (docs.length > 0) {
-      return docs.map(mapJournalDoc);
-    }
+    return { items: docs.map(mapJournalDoc), available: true };
   } catch (err) {
-    logPublicFailure("Failed to query published journal entries from DB, using fallback:", err);
+    logPublicFailure("Failed to query published journal entries from DB:", err);
+    return { items: [], available: false };
   }
-  return journalEntries.filter((j) => j.published);
 }
 
 export async function getJournalEntryBySlug(slug: string): Promise<JournalEntry | null> {
+  return (await getJournalEntryBySlugWithStatus(slug)).item;
+}
+
+export async function getJournalEntryBySlugWithStatus(slug: string): Promise<{ item: JournalEntry | null; available: boolean }> {
   try {
     await connectToDatabase();
     const doc = await JournalEntryModel.findOne({ slug, status: "PUBLISHED" })
-      .populate("coverImage")
       .lean();
-    if (doc) {
-      return mapJournalDoc(doc);
-    }
+    return { item: doc ? mapJournalDoc(doc) : null, available: true };
   } catch (err) {
-    logPublicFailure("Failed to query journal entry by slug from DB, using fallback:", err);
+    logPublicFailure("Failed to query journal entry by slug from DB:", err);
+    return { item: null, available: false };
   }
-  const entry = journalEntries.find((j) => j.slug === slug);
-  return entry || null;
 }
 
 export async function getJournalEntryCoverPhoto(entry: JournalEntry): Promise<Photo | null> {
   if (entry.coverImage) {
-    try {
-      await connectToDatabase();
-      if (mongoose.Types.ObjectId.isValid(entry.coverImage)) {
-        const doc = await PhotoModel.findById(entry.coverImage).lean();
-        if (doc) return mapPhotoDoc(doc);
-      }
-    } catch (err) {
-      logPublicFailure("Failed to query cover photo from DB:", err);
-    }
     const photos = await getPhotosByIds([entry.coverImage]);
     if (photos.length > 0) return photos[0];
-    const staticMatch = staticPhotos.find(p => p.id === entry.coverImage || p.slug === entry.coverImage);
-    if (staticMatch) return staticMatch;
   }
 
   if (entry.relatedPhotoIds && entry.relatedPhotoIds.length > 0) {
@@ -336,68 +287,40 @@ export async function getAllPublishedPhotos(): Promise<Photo[]> {
 }
 
 export async function getPhotosByIds(ids: string[]): Promise<Photo[]> {
-  if (!ids || ids.length === 0) return [];
-
+  if (ids.length === 0) return [];
   try {
     await connectToDatabase();
-
-    // 1. Collect valid ObjectIds and potential slugs
     const validObjectIds = ids.filter(id => mongoose.Types.ObjectId.isValid(id));
     const staticSlugs = ids
       .map(id => staticPhotos.find(p => p.id === id || p.slug === id)?.slug)
       .filter((s): s is string => Boolean(s));
-
-    const orClauses: any[] = [];
-    if (validObjectIds.length > 0) {
-      orClauses.push({ _id: { $in: validObjectIds } });
-    }
-    if (staticSlugs.length > 0) {
-      orClauses.push({ slug: { $in: staticSlugs } });
-    }
-    // Also directly match any passed slug strings
-    orClauses.push({ slug: { $in: ids } });
-
     const docs = await PhotoModel.find({
-      $or: orClauses,
+      $or: [{ _id: { $in: validObjectIds } }, { slug: { $in: [...ids, ...staticSlugs] } }],
       status: "PUBLISHED"
     }).lean();
-
-    if (docs.length > 0) {
-      const mapped = docs.map(mapPhotoDoc);
-      const results: Photo[] = [];
-
-      for (const id of ids) {
-        // Try match by Mongo _id string, mapped photo id, or slug
-        const matchedDoc = docs.find((d: any) => d._id.toString() === id || d.slug === id);
-        let photoMatch: Photo | undefined;
-        if (matchedDoc) {
-          photoMatch = mapped.find(m => m.slug === matchedDoc.slug);
-        }
-        if (!photoMatch) {
-          photoMatch = mapped.find(m => m.id === id || m.slug === id);
-        }
-        if (photoMatch && !results.some(r => r.id === photoMatch!.id)) {
-          results.push(photoMatch);
-        }
-      }
-
-      if (results.length > 0) {
-        return results;
-      }
-    }
+    const mapped = docs.map(doc => ({ key: doc._id.toString(), photo: mapPhotoDoc(doc) }));
+    const ordered = ids.flatMap(id => {
+      const slug = staticPhotos.find(photo => photo.id === id)?.slug;
+      const match = mapped.find(({ key, photo }) => key === id || photo.id === id || photo.slug === id || photo.slug === slug);
+      return match ? [match.photo] : [];
+    });
+    return ordered.filter((photo, index) => ordered.findIndex(item => item.slug === photo.slug) === index);
   } catch (err) {
-    logPublicFailure("Failed to query photos by ids from DB, using fallback:", err);
+    logPublicFailure("Failed to query photos by ids from DB:", err);
+    return [];
   }
+}
 
-  // Fallback to static photos by id or slug
-  const fallbackResults: Photo[] = [];
-  for (const id of ids) {
-    const match = staticPhotos.find(p => p.id === id || p.slug === id);
-    if (match && !fallbackResults.some(r => r.id === match.id)) {
-      fallbackResults.push(match);
-    }
+export async function getPublishedPhotosBySources(sources: string[]): Promise<Photo[]> {
+  if (sources.length === 0) return [];
+  try {
+    await connectToDatabase();
+    const docs = await PhotoModel.find({ src: { $in: sources }, status: "PUBLISHED" }).lean();
+    return docs.map(mapPhotoDoc);
+  } catch (err) {
+    logPublicFailure("Failed to query inline journal photos:", err);
+    return [];
   }
-  return fallbackResults;
 }
 
 export async function getPhotoBySlug(slug: string): Promise<Photo | null> {

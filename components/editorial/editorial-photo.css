@@ -1,0 +1,30 @@
+.editorial-photo {
+  margin: 0;
+  min-width: 0;
+}
+.editorial-photo > a {
+  display: block;
+  width: 100%;
+}
+.editorial-photo img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 76vh;
+  object-fit: contain;
+}
+.editorial-photo figcaption {
+  margin-top: 9px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--color-muted);
+}
+.editorial-photo a:hover img {
+  filter: brightness(0.96);
+}
+@media (prefers-reduced-motion: reduce) {
+  .editorial-photo img {
+    transition: none;
+  }
+}
