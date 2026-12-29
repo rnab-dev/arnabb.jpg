@@ -22,12 +22,14 @@ function formatFor(photo: Photo) {
   return "Square";
 }
 
+const normalizeCategory = (value: string) => value.trim().toLocaleLowerCase("en");
+
 export default function ArchiveClient({ initialPhotos, initialSearch, initialCategory, initialFormat }: Props) {
   const photos = useMemo(() => initialPhotos.filter(photo => photo.published), [initialPhotos]);
-  const categories = useMemo<string[]>(() => [...new Set(photos.flatMap(photo => photo.category ?? []))].sort(), [photos]);
+  const categories = useMemo<string[]>(() => [...new Set(photos.flatMap(photo => (photo.category ?? []).map(normalizeCategory).filter(Boolean)))].sort(), [photos]);
   const formats = useMemo<string[]>(() => [...new Set(photos.map(formatFor))].sort(), [photos]);
   const [search, setSearch] = useState(initialSearch);
-  const [category, setCategory] = useState(initialCategory);
+  const [category, setCategory] = useState(normalizeCategory(initialCategory));
   const [format, setFormat] = useState(initialFormat);
 
   const query = useMemo(() => {
@@ -46,7 +48,7 @@ export default function ArchiveClient({ initialPhotos, initialSearch, initialCat
   const filtered = useMemo(() => {
     const phrase = search.trim().toLocaleLowerCase();
     return photos.filter(photo => {
-      if (category && categories.includes(category) && !(photo.category ?? []).includes(category as Photo["category"][number])) return false;
+      if (category && categories.includes(category) && !(photo.category ?? []).some(value => normalizeCategory(value) === category)) return false;
       if (format && formats.includes(format) && formatFor(photo) !== format) return false;
       if (!phrase) return true;
       return [photo.title, photo.shortCaption, photo.location, photo.country, ...(photo.tags ?? [])]

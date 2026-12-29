@@ -217,7 +217,7 @@ export default function ProjectDetailClient({ project, publishedPhotos }: { proj
               <StoryBlockRenderer key={`${block.type}-${storyBlockPhotographs(block).map(photo => photo.slug).join("-")}`} block={block} />
             ))}
 
-            {photographs.length > 0 && <section className="project-gallery" aria-labelledby="project-gallery-title"><div className="publication-kicker"><span>The photographs</span><span>{String(photographs.length).padStart(2, "0")} frames</span></div><h2 id="project-gallery-title">In this <em>series.</em></h2><PhotoGallery photos={photographs} returnHref={`/work/${project.slug}`} label={`${project.title} photographs`} /></section>}
+            {photographs.length > 0 && <section className="project-gallery" aria-labelledby="project-gallery-title"><div className="publication-kicker"><span>Photographic index</span><span>{String(photographs.length).padStart(2, "0")} frames</span></div><h2 id="project-gallery-title">The <em>photographs.</em></h2><PhotoGallery photos={photographs} returnHref={`/work/${project.slug}`} label={`${project.title} photographs`} compact /></section>}
 
             <footer className="project-page-footer reveal-up">
               <Link href="/work" className="project-page-back">

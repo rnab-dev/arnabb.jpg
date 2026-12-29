@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,7 +26,16 @@ export default function PhotoClient({ photo, adjacent, related, project, trail, 
   const [inspecting, setInspecting] = useState(false);
   const [copied, setCopied] = useState(false);
   const { width, height } = photoDimensions(photo);
-  const isPortrait = photoRatio(photo) < .9;
+  const ratio = photoRatio(photo);
+  const photoLocation = photo.location?.trim();
+  const country = photo.country?.trim();
+  const distinctCountry = country && country.toLocaleLowerCase("en") !== photoLocation?.toLocaleLowerCase("en") ? country : null;
+  const place = [photoLocation, distinctCountry].filter(Boolean).join(", ");
+  const fitWidth = {
+    "--photo-fit-width": `${Math.round(ratio * 600)}px`,
+    "--photo-fit-width-short": `${Math.round(ratio * 500)}px`,
+    "--photo-fit-width-low": `${Math.round(ratio * 420)}px`,
+  } as CSSProperties;
   const photoHref = (slug: string) => `/photo/${slug}?from=${encodeURIComponent(returnHref)}`;
 
   const closeInspection = () => {
@@ -77,24 +86,24 @@ export default function PhotoClient({ photo, adjacent, related, project, trail, 
   };
 
   return <>
-    <main className="photo-page">
+    <main className="photo-page" style={fitWidth}>
       <div className="publication-container">
         <div className="publication-kicker"><span>Photograph / {String(photo.sortOrder).padStart(2, "0")}</span><Link href={returnHref}>{returnHref.startsWith("/work/") ? "Back to series" : "Back to archive"} ↗</Link></div>
-        <header className="photo-page__header"><div><h1>{photo.title}</h1><p>{[photo.location, photo.country, photo.year].filter(Boolean).join(" · ")}</p></div><span>{photo.category?.[0] || "Photograph"}</span></header>
-        <figure className={`photo-page__figure${isPortrait ? " photo-page__figure--portrait" : ""}`}>
+        <header className="photo-page__header"><div><h1>{photo.title}</h1><p>{[place, photo.year].filter(Boolean).join(" · ")}</p></div><span>{photo.category?.[0] || "Photograph"}</span></header>
+        <figure className="photo-page__figure">
           <div className="photo-page__image" style={{ aspectRatio: `${width} / ${height}` }}><Image src={photo.src} alt={photo.alt || photo.title} fill loading="eager" fetchPriority="high" sizes="(max-width: 600px) 90vw, (max-width: 1024px) 85vw, 80vw" /></div>
           <figcaption><span>{photo.shortCaption || photo.title}</span><button ref={triggerRef} type="button" onClick={openInspection} aria-haspopup="dialog" aria-expanded={inspecting}>Inspect fullscreen ↗</button></figcaption>
         </figure>
 
         <div className="photo-page__information">
           <div className="photo-page__description">{photo.description && <p>{photo.description}</p>}{photo.photographerNote && <blockquote>{photo.photographerNote}</blockquote>}</div>
-          <dl>{photo.location && <div><dt>Location</dt><dd>{photo.location}</dd></div>}{photo.country && <div><dt>Country</dt><dd>{photo.country}</dd></div>}{photo.year && <div><dt>Year</dt><dd>{photo.year}</dd></div>}{photo.category?.length > 0 && <div><dt>Subjects</dt><dd>{photo.category.join(", ")}</dd></div>}{photo.tags?.length > 0 && <div><dt>Tags</dt><dd>{photo.tags.join(", ")}</dd></div>}</dl>
+          <dl>{photoLocation && <div><dt>Location</dt><dd>{photoLocation}</dd></div>}{distinctCountry && <div><dt>Country</dt><dd>{distinctCountry}</dd></div>}{photo.year && <div><dt>Year</dt><dd>{photo.year}</dd></div>}{photo.category?.length > 0 && <div><dt>Subjects</dt><dd>{photo.category.join(", ")}</dd></div>}{photo.tags?.length > 0 && <div><dt>Tags</dt><dd>{photo.tags.join(", ")}</dd></div>}</dl>
         </div>
         <div className="photo-page__actions"><button type="button" onClick={copyLink} aria-live="polite">{copied ? "Link copied" : "Copy photograph link ↗"}</button>{project && <Link href={`/work/${project.slug}`}>Part of {project.title} ↗</Link>}{trail && <Link href={`/trails/${trail.slug}`}>From {trail.name} ↗</Link>}</div>
 
         <nav className="photo-page__navigation" aria-label="Photograph navigation"><div>{adjacent.previous && <Link href={photoHref(adjacent.previous.slug)}><span>← Previous</span><strong>{adjacent.previous.title}</strong></Link>}</div><Link className="photo-page__return" href={returnHref}>{returnHref.startsWith("/work/") ? "All photographs in the series" : "Return to archive"} ↗</Link><div>{adjacent.next && <Link href={photoHref(adjacent.next.slug)}><span>Next →</span><strong>{adjacent.next.title}</strong></Link>}</div></nav>
 
-        {related.length > 0 && <section className="photo-page__related" aria-labelledby="related-title"><div className="publication-kicker"><span>Keep looking</span><span>Related photographs</span></div><h2 id="related-title">Elsewhere in <em>the archive.</em></h2><PhotoGallery photos={related} returnHref={returnHref} label="Related photographs" /></section>}
+        {related.length > 0 && <section className="photo-page__related" aria-labelledby="related-title"><div className="publication-kicker"><span>Keep looking</span><span>Related photographs</span></div><h2 id="related-title">Elsewhere in <em>the archive.</em></h2><PhotoGallery photos={related} returnHref={returnHref} label="Related photographs" compact /></section>}
       </div>
     </main>
     <Footer />
