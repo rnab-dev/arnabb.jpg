@@ -26,7 +26,7 @@ export default async function AdminProjectsPage() {
           <div className="studio-masthead-eyebrow">
             CURATED BODIES OF WORK
           </div>
-          <h1 className="studio-masthead-title">Projects</h1>
+          <h1 className="studio-masthead-title">Series</h1>
           <p className="studio-masthead-subtitle">
             Editorial photo collections, exhibitions, and curated narrative archives.
           </p>
@@ -98,7 +98,7 @@ export default async function AdminProjectsPage() {
                     </td>
                     <td>
                       <div style={{ fontWeight: 500, color: "var(--admin-text)", marginBottom: "4px" }}>
-                        {proj.title || proj.label}
+                        {proj.editorialDraft?.title || proj.title || proj.label}
                       </div>
                       <div style={{ fontFamily: "var(--admin-font-mono)", fontSize: "11px", color: "var(--admin-text-faint)" }}>
                         {proj.slug}
@@ -118,7 +118,7 @@ export default async function AdminProjectsPage() {
                     </td>
                     <td>
                       <span className={`status-pill ${(proj.status || "DRAFT").toLowerCase()}`}>
-                        ● {proj.status || "DRAFT"}
+                        ● {proj.status || "DRAFT"}{proj.editorialDraft ? ` · saved draft r${proj.revision}` : ""}
                       </span>
                     </td>
                     <td style={{ textAlign: "right" }}>

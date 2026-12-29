@@ -15,7 +15,7 @@ const ratioStyle = (photo: Photo): CSSProperties => {
 };
 
 // ─── STORY BLOCK RENDERER ───
-const StoryBlockRenderer = ({ block }: { block: StoryBlock }) => {
+export const StoryBlockRenderer = ({ block }: { block: StoryBlock }) => {
   switch (block.type) {
     case "asymmetric-duo":
       return (
@@ -174,8 +174,8 @@ const StoryBlockRenderer = ({ block }: { block: StoryBlock }) => {
   }
 };
 
-export default function ProjectDetailClient({ project, publishedPhotos }: { project: Project; publishedPhotos: Photo[] }) {
-  const photographs = projectPhotographs(project, publishedPhotos);
+export default function ProjectDetailClient({ project, publishedPhotos, preview = false }: { project: Project; publishedPhotos: Photo[]; preview?: boolean }) {
+  const photographs = projectPhotographs(project, publishedPhotos, preview);
 
   return (
     <>
@@ -213,8 +213,8 @@ export default function ProjectDetailClient({ project, publishedPhotos }: { proj
               </div>
             </div>
 
-            {project.storyBlocks?.map(block => (
-              <StoryBlockRenderer key={`${block.type}-${storyBlockPhotographs(block).map(photo => photo.slug).join("-")}`} block={block} />
+            {project.storyBlocks?.map((block, index) => (
+              <StoryBlockRenderer key={`${index}-${block.type}-${storyBlockPhotographs(block).map(photo => photo.slug).join("-")}`} block={block} />
             ))}
 
             {photographs.length > 0 && <section className="project-gallery" aria-labelledby="project-gallery-title"><div className="publication-kicker"><span>Photographic index</span><span>{String(photographs.length).padStart(2, "0")} frames</span></div><h2 id="project-gallery-title">The <em>photographs.</em></h2><PhotoGallery photos={photographs} returnHref={`/work/${project.slug}`} label={`${project.title} photographs`} compact /></section>}

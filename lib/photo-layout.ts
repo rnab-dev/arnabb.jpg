@@ -25,11 +25,11 @@ export function photoRatio(photo: Photo) {
   return width / height;
 }
 
-export function projectPhotographs(project: Project, publishedPhotos: Photo[] = []): Photo[] {
+export function projectPhotographs(project: Project, publishedPhotos: Photo[] = [], includeUnpublished = false): Photo[] {
   const ordered: Photo[] = [];
   const seen = new Set<string>();
   const add = (photo?: Photo) => {
-    if (photo?.src && photo.published && !seen.has(photo.slug)) {
+    if (photo?.src && (photo.published || includeUnpublished) && !seen.has(photo.slug)) {
       seen.add(photo.slug);
       ordered.push(photo);
     }

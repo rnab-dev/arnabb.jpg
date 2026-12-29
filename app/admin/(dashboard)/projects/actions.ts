@@ -1,206 +1,197 @@
 "use server";
-
-import { publishedHomepageUses } from "../../../../lib/homepage/server";
+import mongoose from "mongoose";
 import { requireAdmin } from "../../../../lib/auth/session";
 import { connectToDatabase } from "../../../../lib/db/mongoose";
-import ProjectModel from "../../../../lib/db/models/Project";
-import PhotoModel from "../../../../lib/db/models/Photo";
+import Project from "../../../../lib/db/models/Project";
+import { projects as legacy } from "../../../../lib/data/projects";
+import { publishedHomepageUses } from "../../../../lib/homepage/server";
+import {
+	seriesError,
+	draftFromRecord,
+	revisionFilter,
+	type SeriesDraft,
+} from "../../../../lib/series/composition";
+import {
+	seriesDependencyError,
+	resolveSeriesPhotos,
+} from "../../../../lib/series/server";
 import { revalidatePath } from "next/cache";
-import mongoose from "mongoose";
-import { projects as legacyProjects } from "../../../../lib/data/projects";
-import { isPublicationStatus, isSafeSlug } from "../../../../lib/publication/policy";
-import { projectPublicationError } from "../../../../lib/publication/server";
-
-function isValidObjectId(id: string | null | undefined): boolean {
-  if (!id) return false;
-  return mongoose.Types.ObjectId.isValid(id);
+function refresh(slug: string) {
+	for (const path of [
+		"/admin/projects",
+		"/admin",
+		"/work",
+		`/work/${slug}`,
+		"/",
+	])
+		revalidatePath(path);
+	revalidatePath("/photo/[slug]", "page");
 }
-
-export async function createProjectAction(data: any) {
-  await requireAdmin();
-  if (!data || typeof data !== "object" || !isPublicationStatus(data.status ?? "DRAFT")) return { error: "Invalid publication status." };
-  if (Array.isArray(data.secondaries) && data.secondaries.some((id: unknown) => typeof id !== "string" || !isValidObjectId(id))) return { error: "Invalid secondary photograph ID." };
-  await connectToDatabase();
-
-  if (!data.title || !data.slug || !data.primary) {
-    return { error: "Title, unique slug, and primary photograph are required." };
-  }
-  if (!isSafeSlug(data.slug)) return { error: "Invalid series slug." };
-  if (legacyProjects.some((project) => project.slug === data.slug)) return { error: "This slug belongs to a legacy series. Choose another slug." };
-
-  const existing = await ProjectModel.findOne({ slug: data.slug });
-  if (existing) {
-    return { error: `Slug "${data.slug}" is already in use by another project.` };
-  }
-
-  const validPrimary = isValidObjectId(data.primary)
-    ? new mongoose.Types.ObjectId(data.primary)
-    : null;
-
-  if (!validPrimary) {
-    return { error: "A valid primary photo is required." };
-  }
-
-  const validSecondaries = Array.isArray(data.secondaries)
-    ? data.secondaries.filter(isValidObjectId).map((id: string) => new mongoose.Types.ObjectId(id))
-    : [];
-
-  if (data.status === "PUBLISHED") {
-    const error = await projectPublicationError({ primary: validPrimary, secondaries: validSecondaries, storyBlocks: data.storyBlocks ?? [] });
-    if (error) return { error };
-  }
-
-  try {
-    const newDoc = {
-      title: data.title,
-      slug: data.slug,
-      label: data.label || `PROJECT ${data.year || new Date().getFullYear()}`,
-      year: data.year || new Date().getFullYear().toString(),
-      category: data.category || "PORTFOLIO",
-      location: data.location || "UNSPECIFIED",
-      description: data.description || "",
-      tags: Array.isArray(data.tags)
-        ? data.tags.map((t: string) => t.trim()).filter(Boolean)
-        : [],
-      theme: ["ivory", "gray", "black", "ochre", "yellow"].includes(data.theme)
-        ? (data.theme === "yellow" ? "ochre" : data.theme)
-        : "ivory",
-      primary: validPrimary,
-      secondaries: validSecondaries,
-      storyBlocks: Array.isArray(data.storyBlocks) ? data.storyBlocks : [],
-      status: ["DRAFT", "PUBLISHED", "ARCHIVED"].includes(data.status) ? data.status : "DRAFT",
-      publishedAt: data.status === "PUBLISHED" ? new Date() : null,
-    };
-
-    const created = await ProjectModel.create(newDoc);
-
-    revalidatePath("/admin/projects");
-    revalidatePath("/admin");
-    revalidatePath("/work");
-    revalidatePath(`/work/${data.slug}`);
-    revalidatePath("/");
-    revalidatePath("/photo/[slug]", "page");
-
-    return { success: true, id: created._id.toString() };
-  } catch (error) {
-    console.error("[CREATE_PROJECT_ERROR]", error);
-    return { error: "Failed to create project in database." };
-  }
+export async function createProjectAction(input: unknown) {
+	await requireAdmin();
+	const error = seriesError(input);
+	if (error) return { error };
+	const data = input as SeriesDraft;
+	await connectToDatabase();
+	if (legacy.some((project) => project.slug === data.slug))
+		return {
+			error:
+				"This slug belongs to an intentional legacy exhibition. Migration requires founder approval.",
+		};
+	const dependency = await seriesDependencyError(data, false);
+	if (dependency) return { error: dependency };
+	try {
+		const draft = draftFromRecord(data as unknown as Record<string, unknown>);
+		const created = await Project.create({
+			title: draft.title,
+			slug: draft.slug,
+			status: "DRAFT",
+			editorialDraft: draft,
+			revision: 1,
+		});
+		refresh(draft.slug);
+		return { success: true, id: String(created._id), revision: 1 };
+	} catch {
+		return {
+			error: "Unable to create draft. Its slug may already be reserved.",
+		};
+	}
 }
-
-export async function updateProjectAction(id: string, data: any) {
-  await requireAdmin();
-  if (!data || typeof data !== "object" || (data.status !== undefined && !isPublicationStatus(data.status))) return { error: "Invalid publication status." };
-  if (Array.isArray(data.secondaries) && data.secondaries.some((photoId: unknown) => typeof photoId !== "string" || !isValidObjectId(photoId))) return { error: "Invalid secondary photograph ID." };
-  if (!isValidObjectId(id)) {
-    return { error: "Invalid project ID." };
-  }
-
-  await connectToDatabase();
-  const existing = await ProjectModel.findById(id);
-  if (!existing) {
-    return { error: "Project not found." };
-  }
-  if (data.slug !== undefined && data.slug !== existing.slug && !isSafeSlug(data.slug)) return { error: "Invalid series slug." };
-  if (existing.publishedAt && data.slug && data.slug !== existing.slug) return { error: "Previously published slugs are fixed until redirects are supported." };
-  if (data.slug && data.slug !== existing.slug && legacyProjects.some((project) => project.slug === data.slug)) return { error: "This slug belongs to a legacy series." };
-
-  if (data.slug && data.slug !== existing.slug) {
-    const duplicate = await ProjectModel.findOne({ slug: data.slug });
-    if (duplicate) {
-      return { error: `Slug "${data.slug}" is already in use.` };
-    }
-  }
-
-  const validPrimary = isValidObjectId(data.primary)
-    ? new mongoose.Types.ObjectId(data.primary)
-    : existing.primary;
-
-  const validSecondaries = Array.isArray(data.secondaries)
-    ? data.secondaries.filter(isValidObjectId).map((pid: string) => new mongoose.Types.ObjectId(pid))
-    : existing.secondaries;
-
-  const updateDoc: any = {
-    title: data.title || existing.title,
-    slug: data.slug || existing.slug,
-    label: data.label !== undefined ? data.label : existing.label,
-    year: data.year !== undefined ? data.year : existing.year,
-    category: data.category !== undefined ? data.category : existing.category,
-    location: data.location !== undefined ? data.location : existing.location,
-    description: data.description !== undefined ? data.description : existing.description,
-    tags: Array.isArray(data.tags)
-      ? data.tags.map((t: string) => t.trim()).filter(Boolean)
-      : existing.tags,
-    theme: ["ivory", "gray", "black", "ochre", "yellow"].includes(data.theme)
-      ? (data.theme === "yellow" ? "ochre" : data.theme)
-      : existing.theme,
-    primary: validPrimary,
-    secondaries: validSecondaries,
-    storyBlocks: Array.isArray(data.storyBlocks) ? data.storyBlocks : existing.storyBlocks,
-    status: ["DRAFT", "PUBLISHED", "ARCHIVED"].includes(data.status) ? data.status : existing.status,
-  };
-
-  if ((updateDoc.status !== "PUBLISHED" || updateDoc.slug !== existing.slug) && await publishedHomepageUses("series", existing.slug)) return { error: "Remove this collection from the published homepage before unpublishing or changing its slug." };
-  if (updateDoc.status === "PUBLISHED") {
-    const error = await projectPublicationError(updateDoc);
-    if (error) return { error };
-  }
-
-  if (updateDoc.status === "PUBLISHED" && existing.status !== "PUBLISHED") {
-    updateDoc.publishedAt = existing.publishedAt || new Date();
-  }
-
-  try {
-    await ProjectModel.updateOne({ _id: id }, { $set: updateDoc });
-
-    revalidatePath("/admin/projects");
-    revalidatePath("/admin");
-    revalidatePath("/work");
-    revalidatePath(`/work/${existing.slug}`);
-    if (data.slug && data.slug !== existing.slug) {
-      revalidatePath(`/work/${data.slug}`);
-    }
-    revalidatePath("/");
-    revalidatePath("/photo/[slug]", "page");
-
-    return { success: true };
-  } catch (error) {
-    console.error("[UPDATE_PROJECT_ERROR]", error);
-    return { error: "Failed to update project in database." };
-  }
+export async function updateProjectAction(
+	id: string,
+	data: SeriesDraft,
+	revision?: number,
+) {
+	await requireAdmin();
+	const error = seriesError(data);
+	if (error) return { error };
+	if (
+		!mongoose.isValidObjectId(id) ||
+		!Number.isSafeInteger(revision) ||
+		revision < 0
+	)
+		return { error: "Invalid series or revision. Reload the editor." };
+	await connectToDatabase();
+	const record = await Project.findById(id).lean();
+	if (!record) return { error: "Series not found." };
+	if (
+		(record.publishedAt ||
+			record.status === "PUBLISHED" ||
+			legacy.some((project) => project.slug === record.slug)) &&
+		data.slug !== record.slug
+	)
+		return { error: "Published and legacy-owned URL slugs are fixed." };
+	if (
+		data.slug !== record.slug &&
+		legacy.some((project) => project.slug === data.slug)
+	)
+		return { error: "This slug belongs to a legacy exhibition." };
+	if (await Project.exists({ _id: { $ne: id }, slug: data.slug }))
+		return { error: "That URL slug is already reserved." };
+	const dependency = await seriesDependencyError(data, false);
+	if (dependency) return { error: dependency };
+	const draft = draftFromRecord(data as unknown as Record<string, unknown>);
+	const result = await Project.updateOne(revisionFilter(id, revision), {
+		$set: { editorialDraft: draft },
+		$inc: { revision: 1 },
+	});
+	if (!result.modifiedCount)
+		return { error: "A newer series revision exists. Reload before saving." };
+	revalidatePath("/admin/projects");
+	return { success: true, revision: revision + 1 };
 }
-
-export async function deleteProjectAction(id: string) {
-  await requireAdmin();
-  if (!isValidObjectId(id)) {
-    return { error: "Invalid project ID." };
-  }
-
-  await connectToDatabase();
-  const project = await ProjectModel.findById(id);
-  if (!project) {
-    return { error: "Project not found." };
-  }
-  if (legacyProjects.some((legacy) => legacy.slug === project.slug)) return { error: "This series shares a legacy slug and cannot be deleted until ownership is resolved." };
-
-  if (await publishedHomepageUses("series", project.slug)) return { error: "Remove this collection from the published homepage before deleting it." };
-  try {
-    const projObjId = new mongoose.Types.ObjectId(id);
-    await PhotoModel.updateMany({ projectId: projObjId }, { $set: { projectId: null } });
-
-    await ProjectModel.deleteOne({ _id: id });
-
-    revalidatePath("/admin/projects");
-    revalidatePath("/admin");
-    revalidatePath("/work");
-    revalidatePath(`/work/${project.slug}`);
-    revalidatePath("/");
-    revalidatePath("/photo/[slug]", "page");
-
-    return { success: true };
-  } catch (error) {
-    console.error("[DELETE_PROJECT_ERROR]", error);
-    return { error: "Failed to delete project from database." };
-  }
+export async function publishSeriesAction(id: string, revision: number) {
+	await requireAdmin();
+	if (
+		!mongoose.isValidObjectId(id) ||
+		!Number.isSafeInteger(revision) ||
+		revision < 1
+	)
+		return { error: "Save a draft first." };
+	await connectToDatabase();
+	const record = await Project.findById(id).lean();
+	if (!record || record.revision !== revision)
+		return { error: "Revision conflict. Reload before publishing." };
+  if (!record.editorialDraft) return { error: "Save an editable draft before publishing." };
+	const draft = record.editorialDraft;
+	const error = await seriesDependencyError(draft, true);
+	if (error) return { error };
+	if (
+		(record.publishedAt ||
+			record.status === "PUBLISHED" ||
+			legacy.some((project) => project.slug === record.slug)) &&
+		record.slug !== draft.slug
+	)
+		return { error: "The published URL cannot change." };
+	if (
+		draft.slug !== record.slug &&
+		legacy.some((project) => project.slug === draft.slug)
+	)
+		return { error: "Legacy slug ownership must be resolved first." };
+	if (await Project.exists({ _id: { $ne: id }, slug: draft.slug }))
+		return { error: "That URL slug is already reserved." };
+	const { find } = await resolveSeriesPhotos(draft, true);
+	const ref = (key: string) =>
+		key ? { _id: find(key)._id, slug: find(key).slug } : undefined;
+	const storyBlocks = draft.storyBlocks.map((block) => ({
+		...block,
+		...(block.image ? { image: ref(block.image) } : {}),
+		...(block.dominant ? { dominant: ref(block.dominant) } : {}),
+		...(block.supporting ? { supporting: ref(block.supporting) } : {}),
+		...(block.images ? { images: block.images.map(ref) } : {}),
+	}));
+	const previous =
+		record.status === "PUBLISHED"
+			? { ...draftFromRecord(record), status: record.status }
+			: record.previousPublished;
+	const result = await Project.updateOne(
+		{ _id: id, revision },
+		{
+			$set: {
+				...draft,
+				primary: find(draft.primary)._id,
+				secondaries: draft.secondaries.map((key) => find(key)._id),
+				storyBlocks,
+				status: "PUBLISHED",
+				publishedAt: record.publishedAt ?? new Date(),
+				previousPublished: previous,
+			},
+			$inc: { revision: 1 },
+		},
+		{ runValidators: true },
+	);
+	if (!result.modifiedCount)
+		return { error: "Revision conflict. Nothing was published." };
+	refresh(record.slug);
+	refresh(draft.slug);
+	return { success: true, revision: revision + 1 };
 }
-
+export async function unpublishSeriesAction(id: string, revision: number) {
+	await requireAdmin();
+	if (
+		!mongoose.isValidObjectId(id) ||
+		!Number.isSafeInteger(revision) ||
+		revision < 0
+	)
+		return { error: "Invalid series revision." };
+	await connectToDatabase();
+	const record = await Project.findById(id).lean();
+	if (!record) return { error: "Series not found." };
+	if (await publishedHomepageUses("series", record.slug))
+		return { error: "Remove this series from the published homepage first." };
+	const result = await Project.updateOne(revisionFilter(id, revision), {
+		$set: { status: "DRAFT" },
+		$inc: { revision: 1 },
+	});
+	if (!result.modifiedCount)
+		return { error: "Revision conflict. Reload the editor." };
+	refresh(record.slug);
+	return { success: true, revision: revision + 1 };
+}
+export async function deleteProjectAction(_id: string) {
+	await requireAdmin();
+	return {
+		error:
+			"Series deletion is disabled in the visual builder. Use the validated unpublish operation.",
+	};
+}
