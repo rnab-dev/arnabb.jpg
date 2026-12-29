@@ -1,5 +1,6 @@
 "use server";
 
+import { libraryQuery, PAGE_SIZE, metadataError, mergeTags, type LibraryOptions } from "../../../../lib/media/library";
 import { requireAdmin } from "../../../../lib/auth/session";
 import { connectToDatabase } from "../../../../lib/db/mongoose";
 import PhotoModel from "../../../../lib/db/models/Photo";
@@ -25,6 +26,8 @@ export interface PhotoReference {
   id: string;
   title: string;
   slug: string;
+  roles?: string[];
+  status?: string;
 }
 
 /**
@@ -49,43 +52,10 @@ export async function getLibraryPhotosAction(options?: {
   status?: string;
 }) {
   await requireAdmin();
-  await connectToDatabase();
+  const result = await browseLibraryAction(options);
+  if (!result.available) throw new Error("Library unavailable");
+  return result.photos;
 
-  const query: any = {};
-
-  if (options?.status && options.status !== "ALL") {
-    query.status = options.status;
-  }
-
-  if (options?.category && options.category !== "ALL") {
-    query.category = options.category;
-  }
-
-  if (options?.search && options.search.trim()) {
-    const q = options.search.trim();
-    query.$or = [
-      { title: { $regex: q, $options: "i" } },
-      { slug: { $regex: q, $options: "i" } },
-      { filename: { $regex: q, $options: "i" } },
-    ];
-  }
-
-  const docs = await PhotoModel.find(query).sort({ createdAt: -1 }).lean();
-
-  return docs.map((p) => ({
-    _id: p._id.toString(),
-    slug: p.slug,
-    filename: p.filename,
-    src: p.src,
-    width: p.width,
-    height: p.height,
-    orientation: p.orientation || "landscape",
-    title: p.title || p.filename,
-    category: Array.isArray(p.category) ? p.category : [],
-    year: p.year || "",
-    status: p.status || "DRAFT",
-    alt: p.alt || p.title || "",
-  }));
 }
 
 /**
@@ -142,6 +112,8 @@ export async function bulkUpdatePhotoStatusAction(
 export async function createPhotoAction(data: any) {
   await requireAdmin();
   if (!data || typeof data !== "object" || !isPublicationStatus(data.status ?? "DRAFT")) return { error: "Invalid publication status." };
+  const validation = metadataError(data);
+  if (validation) return { error: validation };
   await connectToDatabase();
 
   // Basic validation
@@ -167,7 +139,7 @@ export async function createPhotoAction(data: any) {
       width: Number(data.width),
       height: Number(data.height),
       alt: data.alt || data.title,
-      orientation: data.orientation || "landscape",
+      orientation: Number(data.height) > Number(data.width) ? "portrait" : "landscape",
       title: data.title,
       description: data.description || null,
       shortCaption: data.shortCaption || null,
@@ -177,12 +149,12 @@ export async function createPhotoAction(data: any) {
       country: data.country || null,
       year: data.year,
       featured: Boolean(data.featured),
-      status: ["DRAFT", "PUBLISHED", "ARCHIVED"].includes(data.status) ? data.status : "DRAFT",
+      status: "DRAFT" as const,
       photographerNote: data.photographerNote || null,
       sortOrder: Number(data.sortOrder) || 0,
       projectId: null,
       trailId: null,
-      publishedAt: data.status === "PUBLISHED" ? new Date() : null,
+      publishedAt: null,
     };
 
     const created = await PhotoModel.create(newDoc);
@@ -205,6 +177,8 @@ export async function updatePhotoAction(id: string, data: any) {
     return { error: "Invalid photo ID." };
   }
 
+  const validation = metadataError(data);
+  if (validation) return { error: validation };
   await connectToDatabase();
 
   const existingPhoto = await PhotoModel.findById(id);
@@ -292,4 +266,49 @@ export async function deletePhotoAction(id: string) {
   }
 
   return { error: "Permanent deletion is disabled until durable cleanup and reference locking are available. The photograph and original asset have been retained." };
+}
+
+export async function browseLibraryAction(options: LibraryOptions = {}) {
+  await requireAdmin();
+  const { query, sort, skip } = libraryQuery(options);
+  try {
+    await connectToDatabase();
+    const [photos, total] = await Promise.all([PhotoModel.find(query).sort(sort).skip(skip).limit(PAGE_SIZE).lean(), PhotoModel.countDocuments(query)]);
+    return { available: true, total, photos: photos.map(photo => ({ ...JSON.parse(JSON.stringify(photo)), _id: String(photo._id) })) };
+  } catch { return { available: false, total: 0, photos: [] }; }
+}
+
+export async function libraryFacetsAction() {
+  await requireAdmin();
+  await connectToDatabase();
+  const [category, orientation, location, year] = await Promise.all([PhotoModel.distinct("category"), PhotoModel.distinct("orientation"), PhotoModel.distinct("location"), PhotoModel.distinct("year")]);
+  return { category, orientation, location, year };
+}
+
+export async function resolveLibrarySelectionAction(ids: string[]) {
+  await requireAdmin();
+  if (!Array.isArray(ids) || ids.length > 100 || ids.some(id => !isValidObjectId(id))) throw new Error("Invalid selection");
+  await connectToDatabase();
+  const photos = await PhotoModel.find({ _id: { $in: ids } }).lean();
+  return JSON.parse(JSON.stringify(photos)).map(photo => ({ ...photo, _id: String(photo._id) }));
+}
+
+export async function bulkMetadataAction(ids: string[], changes: { category?: string[]; addTags?: string[]; removeTags?: string[]; featured?: boolean; archive?: boolean }) {
+  await requireAdmin();
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 100 || ids.some(id => !isValidObjectId(id)) || !changes || typeof changes !== "object") return { error: "Select 1–100 valid photographs.", results: [] };
+  if (changes.archive !== undefined && typeof changes.archive !== "boolean") return { error: "Invalid archive state.", results: [] };
+  const validation = metadataError({ category: changes.category, tags: changes.addTags, featured: changes.featured }) || metadataError({ tags: changes.removeTags });
+  if (validation) return { error: validation, results: [] };
+  await connectToDatabase();
+  const results: { id: string; error?: string }[] = [];
+  for (const id of [...new Set(ids)]) {
+    try {
+      const photo = await PhotoModel.findById(id).lean();
+      if (!photo) { results.push({ id, error: "Photograph not found." }); continue; }
+      const payload = { ...photo, category: changes.category ?? photo.category, tags: mergeTags(photo.tags ?? [], changes.addTags ?? [], changes.removeTags ?? []), featured: changes.featured ?? photo.featured, status: changes.archive ? "ARCHIVED" : photo.status };
+      const result = await updatePhotoAction(id, payload);
+      results.push({ id, ...(result.error ? { error: result.error } : {}) });
+    } catch { results.push({ id, error: "Save failed; reload before retrying." }); }
+  }
+  return { results };
 }

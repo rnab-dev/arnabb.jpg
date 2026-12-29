@@ -192,6 +192,7 @@ export default function PhotoEditorClient({ initialPhoto, initialReferences = []
         </div>
       )}
 
+      {!isEditing && <p role="status">New uploads are saved as drafts. Publish after reviewing metadata.</p>}
       <form onSubmit={handleSubmit} className="photo-editor-form">
         
         {/* IMAGE UPLOAD SECTION */}

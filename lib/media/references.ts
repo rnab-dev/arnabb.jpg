@@ -20,7 +20,7 @@ export async function inspectPhotoReferences(photo: { _id: unknown; slug: string
   ]);
   const refs: PhotoReference[] = [];
   for (const [type, records] of [["PROJECT", projects], ["TRAIL", trails], ["JOURNAL", journal]] as const) {
-    for (const record of records) if (containsPhoto(record, photo)) refs.push({ type, id: String(record._id), title: `${"title" in record ? record.title : record.name} (${record.status})`, slug: record.slug });
+    for (const record of records) if (containsPhoto(record, photo)) refs.push({ type, id: String(record._id), title: `${"title" in record ? record.title : record.name} (${record.status})`, slug: record.slug, status: record.status, roles: Object.entries(record).filter(([key, value]) => key !== "_id" && containsPhoto(value, photo)).map(([key]) => key) });
   }
   for (const project of legacy) if (containsPhoto(project, photo)) refs.push({ type: "LEGACY", id: String(project.id), title: project.title, slug: project.slug });
   if (photo.featured || /(?:2055|2494|3355|2740|2256|2218)/.test(`${photo.slug} ${photo.filename ?? ""}`)) refs.push({ type: "HOMEPAGE", id: "home", title: "Homepage / featured selection", slug: "" });
