@@ -1,5 +1,6 @@
 "use server";
 
+import { publishedHomepageUses } from "../../../../lib/homepage/server";
 import { requireAdmin } from "../../../../lib/auth/session";
 import { connectToDatabase } from "../../../../lib/db/mongoose";
 import JournalEntryModel from "../../../../lib/db/models/JournalEntry";
@@ -116,6 +117,7 @@ export async function updateJournalAction(id: string, data: any) {
     status: ["DRAFT", "PUBLISHED", "ARCHIVED"].includes(data.status) ? data.status : existing.status,
   };
 
+  if ((updateDoc.status !== "PUBLISHED" || updateDoc.slug !== existing.slug) && await publishedHomepageUses("journal", existing.slug)) return { error: "Remove this collection from the published homepage before unpublishing or changing its slug." };
   if (updateDoc.status === "PUBLISHED") {
     const error = await journalPublicationError(updateDoc);
     if (error) return { error };
@@ -156,6 +158,7 @@ export async function deleteJournalAction(id: string) {
     return { error: "Journal story not found." };
   }
 
+  if (await publishedHomepageUses("journal", entry.slug)) return { error: "Remove this collection from the published homepage before deleting it." };
   try {
     await JournalEntryModel.deleteOne({ _id: id });
 

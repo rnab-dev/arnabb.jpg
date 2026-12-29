@@ -1,5 +1,6 @@
 "use server";
 
+import { publishedHomepageUses } from "../../../../lib/homepage/server";
 import { requireAdmin } from "../../../../lib/auth/session";
 import { connectToDatabase } from "../../../../lib/db/mongoose";
 import TrailModel from "../../../../lib/db/models/Trail";
@@ -125,6 +126,7 @@ export async function updateTrailAction(id: string, data: any) {
     const dependent = await JournalEntryModel.exists({ relatedTrailId: id, status: "PUBLISHED" });
     if (dependent) return { error: "Unpublish related journal entries before unpublishing this trail." };
   }
+  if ((updateDoc.status !== "PUBLISHED" || updateDoc.slug !== existing.slug) && await publishedHomepageUses("trails", existing.slug)) return { error: "Remove this collection from the published homepage before unpublishing or changing its slug." };
   if (updateDoc.status === "PUBLISHED") {
     const error = await trailPublicationError(validPhotoIds);
     if (error) return { error };
@@ -169,6 +171,7 @@ export async function deleteTrailAction(id: string) {
   }
   if (await JournalEntryModel.exists({ relatedTrailId: id, status: "PUBLISHED" })) return { error: "Unpublish related journal entries before deleting this trail." };
 
+  if (await publishedHomepageUses("trails", trail.slug)) return { error: "Remove this collection from the published homepage before deleting it." };
   try {
     // Unlink photos that pointed to this trail
     const trailObjId = new mongoose.Types.ObjectId(id);

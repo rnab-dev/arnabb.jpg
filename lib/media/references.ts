@@ -1,3 +1,5 @@
+import Homepage from "../db/models/Homepage";
+import { configurationReferences } from "../homepage/config";
 import ProjectModel from "../db/models/Project";
 import TrailModel from "../db/models/Trail";
 import JournalEntryModel from "../db/models/JournalEntry";
@@ -19,6 +21,10 @@ export async function inspectPhotoReferences(photo: { _id: unknown; slug: string
     ProjectModel.find().lean(), TrailModel.find().lean(), JournalEntryModel.find().lean(),
   ]);
   const refs: PhotoReference[] = [];
+  const homepage = await Homepage.findById("homepage").lean();
+  for (const state of ["draft", "published", "previousPublished"] as const) {
+    if (configurationReferences(homepage?.[state], "photo", photo.slug)) refs.push({ type: "HOMEPAGE", id: "homepage", title: `Homepage (${state})`, slug: "", status: state, roles: ["curated photograph"] });
+  }
   for (const [type, records] of [["PROJECT", projects], ["TRAIL", trails], ["JOURNAL", journal]] as const) {
     for (const record of records) if (containsPhoto(record, photo)) refs.push({ type, id: String(record._id), title: `${"title" in record ? record.title : record.name} (${record.status})`, slug: record.slug, status: record.status, roles: Object.entries(record).filter(([key, value]) => key !== "_id" && containsPhoto(value, photo)).map(([key]) => key) });
   }

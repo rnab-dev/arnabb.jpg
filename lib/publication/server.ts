@@ -1,3 +1,4 @@
+import { publishedHomepageUses } from "../homepage/server";
 import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
 import PhotoModel from "../db/models/Photo";
@@ -63,6 +64,7 @@ export async function publishedPhotoDependencies(photo: { _id: unknown; slug: st
     ProjectModel.find({ slug: { $in: legacyProjects.map((project) => project.slug) } }).select("slug").lean(),
   ]);
   const dependencies: string[] = [];
+  if (await publishedHomepageUses("photo", photo.slug)) dependencies.push("Published homepage");
   for (const project of projects) if (keyMatches(projectPhotoKeys(project), photo)) dependencies.push(`Series: ${project.title}`);
   for (const trail of trails) dependencies.push(`Trail: ${trail.name}`);
   for (const entry of journal) {

@@ -1,5 +1,6 @@
 "use server";
 
+import { publishedHomepageUses } from "../../../../lib/homepage/server";
 import { requireAdmin } from "../../../../lib/auth/session";
 import { connectToDatabase } from "../../../../lib/db/mongoose";
 import ProjectModel from "../../../../lib/db/models/Project";
@@ -139,6 +140,7 @@ export async function updateProjectAction(id: string, data: any) {
     status: ["DRAFT", "PUBLISHED", "ARCHIVED"].includes(data.status) ? data.status : existing.status,
   };
 
+  if ((updateDoc.status !== "PUBLISHED" || updateDoc.slug !== existing.slug) && await publishedHomepageUses("series", existing.slug)) return { error: "Remove this collection from the published homepage before unpublishing or changing its slug." };
   if (updateDoc.status === "PUBLISHED") {
     const error = await projectPublicationError(updateDoc);
     if (error) return { error };
@@ -181,6 +183,7 @@ export async function deleteProjectAction(id: string) {
   }
   if (legacyProjects.some((legacy) => legacy.slug === project.slug)) return { error: "This series shares a legacy slug and cannot be deleted until ownership is resolved." };
 
+  if (await publishedHomepageUses("series", project.slug)) return { error: "Remove this collection from the published homepage before deleting it." };
   try {
     const projObjId = new mongoose.Types.ObjectId(id);
     await PhotoModel.updateMany({ projectId: projObjId }, { $set: { projectId: null } });

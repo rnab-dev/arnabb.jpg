@@ -25,7 +25,7 @@ function isCurrent(pathname: string, href: string) {
   return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 }
 
-export default function Navigation() {
+export default function Navigation({ preview = false }: { preview?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -73,7 +73,7 @@ export default function Navigation() {
     };
   }, [open, close]);
 
-  if (pathname.startsWith("/admin")) return null;
+  if (!preview && pathname.startsWith("/admin")) return null;
 
   return <>
     <nav className="global-nav" aria-label="Main navigation">

@@ -8,6 +8,7 @@ import { logoutAction } from "../../app/admin/actions";
 const sections = [
   { label: "Overview", href: "/admin" },
   { label: "Media Library", href: "/admin/photos" },
+  { label: "Homepage", href: "/admin/homepage" },
   { label: "Series", href: "/admin/projects" },
   { label: "Trails", href: "/admin/trails" },
   { label: "Journal", href: "/admin/journal" },
