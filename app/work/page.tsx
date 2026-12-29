@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { getAllPublishedPhotos, getPublishedProjects } from "../../lib/data/queries";
+import { getPublishedPhotosWithStatus, getPublishedProjectsWithStatus } from "../../lib/data/queries";
+import EditorialUnavailable from "../../components/editorial/EditorialUnavailable";
 import { publicProject } from "../../lib/public-project";
 import { photoDimensions } from "../../lib/photo-layout";
 import Footer from "../../components/navigation/Footer";
@@ -13,7 +14,10 @@ export const metadata: Metadata = {
 };
 
 export default async function WorkIndexPage() {
-  const [allProjects, photos] = await Promise.all([getPublishedProjects(), getAllPublishedPhotos()]);
+  const [projectResult, photoResult] = await Promise.all([getPublishedProjectsWithStatus(), getPublishedPhotosWithStatus()]);
+  if (!projectResult.available || !photoResult.available) return <EditorialUnavailable label="Selected Works" backHref="/" />;
+  const allProjects = projectResult.items;
+  const photos = photoResult.items;
   const projects = allProjects.flatMap(project => { const result = publicProject(project, photos); return result ? [result] : []; });
 
   return <>

@@ -1,4 +1,5 @@
-import { getAllPublishedPhotos } from "../../lib/data/queries";
+import { getPublishedPhotosWithStatus } from "../../lib/data/queries";
+import EditorialUnavailable from "../../components/editorial/EditorialUnavailable";
 import ArchiveClient from "./ArchiveClient";
 import type { Metadata } from "next";
 
@@ -8,7 +9,8 @@ export const metadata: Metadata = {
 };
 
 export default async function ArchivePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const photos = await getAllPublishedPhotos();
+  const { items: photos, available } = await getPublishedPhotosWithStatus();
+  if (!available) return <EditorialUnavailable label="Archive" backHref="/" />;
   const filters = await searchParams;
   const value = (key: string) => typeof filters[key] === "string" ? filters[key] as string : "";
   

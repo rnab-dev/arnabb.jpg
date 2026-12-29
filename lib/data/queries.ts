@@ -4,10 +4,10 @@ import TrailModel from "../db/models/Trail";
 import JournalEntryModel from "../db/models/JournalEntry";
 import ProjectModel from "../db/models/Project";
 import { Trail, Photo, JournalEntry, Project } from "../../types";
-import { trails } from "./trails";
 import { allPhotos as staticPhotos } from "./photos";
 import { projects as staticProjects } from "./projects";
 import mongoose from "mongoose";
+import { readPublicData, visibleProjects, visibleProjectBySlug } from "../publication/policy";
 
 function logPublicFailure(message: string, error: unknown) {
   if (!(error instanceof PublicDatabaseUnavailableError)) console.error(message, error);
@@ -17,13 +17,13 @@ function logPublicFailure(message: string, error: unknown) {
  * Maps a Mongoose Project document to the frontend Project type.
  */
 function mapProjectDoc(doc: any): Project {
-  const primary = doc.primary
-    ? mapPhotoDoc(doc.primary)
-    : staticPhotos[0];
+  const primary = doc.primary ? mapPhotoDoc(doc.primary) : null;
+  if (!primary) throw new Error(`Project ${doc.slug} has no primary photograph`);
 
-  const secondaries = Array.isArray(doc.secondaries) && doc.secondaries.length >= 2
-    ? [mapPhotoDoc(doc.secondaries[0]), mapPhotoDoc(doc.secondaries[1])] as [Photo, Photo]
-    : [primary, primary] as [Photo, Photo];
+  const secondaries: [Photo, Photo] = [
+    doc.secondaries?.[0] ? mapPhotoDoc(doc.secondaries[0]) : primary,
+    doc.secondaries?.[1] ? mapPhotoDoc(doc.secondaries[1]) : primary,
+  ];
 
   return {
     id: doc._id.toString() as any,
@@ -140,14 +140,12 @@ function mapPhotoDoc(doc: any): Photo {
 export async function getAllTrails(): Promise<Trail[]> {
   try {
     await connectToDatabase();
-    const docs = await TrailModel.find().sort({ date: -1, createdAt: -1 }).lean();
-    if (docs.length > 0) {
-      return docs.map(mapTrailDoc);
-    }
+    const docs = await TrailModel.find({ status: "PUBLISHED" }).sort({ date: -1, createdAt: -1 }).lean();
+    return docs.map(mapTrailDoc);
   } catch (err) {
-    logPublicFailure("Failed to query trails from DB, using fallback:", err);
+    logPublicFailure("Failed to query trails from DB:", err);
   }
-  return trails;
+  return [];
 }
 
 export async function getPublishedTrails(): Promise<Trail[]> {
@@ -276,14 +274,16 @@ export async function getJournalEntryCoverPhoto(entry: JournalEntry): Promise<Ph
 /* --- PHOTOS --- */
 
 export async function getAllPublishedPhotos(): Promise<Photo[]> {
-  try {
+  return (await getPublishedPhotosWithStatus()).items;
+}
+
+export async function getPublishedPhotosWithStatus(): Promise<{ items: Photo[]; available: boolean }> {
+  const result = await readPublicData(async () => {
     await connectToDatabase();
     const docs = await PhotoModel.find({ status: "PUBLISHED" }).sort({ sortOrder: 1, slug: 1 }).lean();
     return docs.map(mapPhotoDoc);
-  } catch (err) {
-    logPublicFailure("Failed to query all published photos from DB, using fallback:", err);
-  }
-  return staticPhotos.filter(p => p.published);
+  }, (err) => logPublicFailure("Failed to query all published photos from DB:", err));
+  return { items: result.items ?? [], available: result.available };
 }
 
 export async function getPhotosByIds(ids: string[]): Promise<Photo[]> {
@@ -329,10 +329,9 @@ export async function getPhotoBySlug(slug: string): Promise<Photo | null> {
     const doc = await PhotoModel.findOne({ slug, status: "PUBLISHED" }).lean();
     return doc ? mapPhotoDoc(doc) : null;
   } catch (err) {
-    logPublicFailure("Failed to query photo by slug from DB, using fallback:", err);
+    logPublicFailure("Failed to query photo by slug from DB:", err);
   }
-  const match = staticPhotos.find(p => p.slug === slug && p.published);
-  return match || null;
+  return null;
 }
 
 export async function getAdjacentPhotos(slug: string): Promise<{ previous: Photo | null, next: Photo | null }> {
@@ -392,37 +391,57 @@ export async function getRelatedPhotos(slug: string): Promise<Photo[]> {
 /* --- PROJECTS --- */
 
 export async function getPublishedProjects(): Promise<Project[]> {
-  try {
+  return (await getPublishedProjectsWithStatus()).items;
+}
+
+export async function getPublishedProjectsWithStatus(): Promise<{ items: Project[]; available: boolean }> {
+  const result = await readPublicData(async () => {
     await connectToDatabase();
-    const docs = await ProjectModel.find({ status: "PUBLISHED" })
+    const docs = await ProjectModel.find({ $or: [
+      { status: "PUBLISHED" },
+      { slug: { $in: staticProjects.map((project) => project.slug) } },
+    ] })
       .populate("primary")
       .populate("secondaries")
       .sort({ createdAt: -1 })
       .lean();
-
-    if (docs.length > 0) {
-      return docs.map(mapProjectDoc);
-    }
-  } catch (err) {
-    logPublicFailure("Failed to query published projects from DB, using fallback:", err);
-  }
-  return staticProjects;
+    const selected = visibleProjects(docs, staticProjects);
+    return selected.map((project) => "_id" in project ? mapProjectDoc(project) : project);
+  }, (err) => logPublicFailure("Failed to query published projects from DB:", err));
+  return { items: result.items ?? [], available: result.available };
 }
 
 export async function getPublishedProjectBySlug(slug: string): Promise<Project | null> {
+  return (await getPublishedProjectBySlugWithStatus(slug)).item;
+}
+
+export async function getPublishedProjectById(id: string): Promise<Project | null> {
+  if (!mongoose.Types.ObjectId.isValid(id)) return null;
   try {
     await connectToDatabase();
-    const doc = await ProjectModel.findOne({ slug, status: "PUBLISHED" })
+    const doc = await ProjectModel.findOne({ _id: id, status: "PUBLISHED" })
       .populate("primary")
       .populate("secondaries")
       .lean();
-
-    if (doc) {
-      return mapProjectDoc(doc);
-    }
+    return doc ? mapProjectDoc(doc) : null;
   } catch (err) {
-    logPublicFailure("Failed to query project by slug from DB, using fallback:", err);
+    logPublicFailure("Failed to query project by ID from DB:", err);
+    return null;
   }
-  const staticMatch = staticProjects.find((p) => p.slug === slug);
-  return staticMatch || null;
+}
+
+export async function getPublishedProjectBySlugWithStatus(slug: string): Promise<{ item: Project | null; available: boolean }> {
+  try {
+    await connectToDatabase();
+    const doc = await ProjectModel.findOne({ slug })
+      .populate("primary")
+      .populate("secondaries")
+      .lean();
+    const legacy = staticProjects.find((project) => project.slug === slug) ?? null;
+    const selected = visibleProjectBySlug(doc, legacy);
+    return { item: selected ? "_id" in selected ? mapProjectDoc(selected) : selected : null, available: true };
+  } catch (err) {
+    logPublicFailure("Failed to query project by slug from DB:", err);
+    return { item: null, available: false };
+  }
 }

@@ -9,6 +9,8 @@ import JournalEntryModel from "../../../../lib/db/models/JournalEntry";
 import { deleteImage } from "../../../../lib/storage/cloudinary";
 import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
+import { isPublicationStatus, isSafeSlug } from "../../../../lib/publication/policy";
+import { publishedPhotoDependencies, revalidatePhotoPublication } from "../../../../lib/publication/server";
 
 // Validation helper for MongoDB ObjectId
 function isValidObjectId(id: string | null | undefined): boolean {
@@ -135,12 +137,25 @@ export async function bulkUpdatePhotoStatusAction(
   status: "PUBLISHED" | "DRAFT" | "ARCHIVED"
 ) {
   await requireAdmin();
+  if (!isPublicationStatus(status) || !Array.isArray(ids) || ids.length === 0 || ids.length > 100 || ids.some((id) => !isValidObjectId(id))) {
+    return { error: "Invalid photo IDs or publication status." };
+  }
   const validIds = ids.filter(isValidObjectId).map((id) => new mongoose.Types.ObjectId(id));
   if (validIds.length === 0) {
     return { error: "No valid photo IDs provided." };
   }
 
   await connectToDatabase();
+
+  const photos = await PhotoModel.find({ _id: { $in: validIds } }).select("_id slug src status").lean();
+  if (photos.length !== new Set(ids).size) return { error: "A selected photograph no longer exists." };
+  if (status !== "PUBLISHED") {
+    for (const photo of photos) {
+      if (photo.status !== "PUBLISHED") continue;
+      const dependencies = await publishedPhotoDependencies(photo);
+      if (dependencies.length) return { error: `Cannot unpublish ${photo.slug}; used by ${dependencies.join(", ")}.` };
+    }
+  }
 
   const update: any = { status };
   if (status === "PUBLISHED") {
@@ -156,6 +171,7 @@ export async function bulkUpdatePhotoStatusAction(
     revalidatePath("/admin/photos");
     revalidatePath("/admin");
     revalidatePath("/archive");
+    revalidatePhotoPublication();
 
     return { success: true, count: result.modifiedCount };
   } catch (error) {
@@ -166,12 +182,14 @@ export async function bulkUpdatePhotoStatusAction(
 
 export async function createPhotoAction(data: any) {
   await requireAdmin();
+  if (!data || typeof data !== "object" || !isPublicationStatus(data.status ?? "DRAFT")) return { error: "Invalid publication status." };
   await connectToDatabase();
 
   // Basic validation
   if (!data.slug || !data.filename || !data.src || !data.title || !data.year) {
     return { error: "Missing required fields." };
   }
+  if (!isSafeSlug(data.slug)) return { error: "Invalid photograph slug." };
 
   // Check for duplicate slug
   const existing = await PhotoModel.findOne({ slug: data.slug });
@@ -209,6 +227,7 @@ export async function createPhotoAction(data: any) {
     revalidatePath("/admin/photos");
     revalidatePath("/admin");
     revalidatePath("/archive");
+    revalidatePhotoPublication();
     return { success: true, id: created._id.toString() };
   } catch (error) {
     console.error("[CREATE_PHOTO_ERROR]", error);
@@ -218,6 +237,7 @@ export async function createPhotoAction(data: any) {
 
 export async function updatePhotoAction(id: string, data: any) {
   await requireAdmin();
+  if (!data || typeof data !== "object" || (data.status !== undefined && !isPublicationStatus(data.status))) return { error: "Invalid publication status." };
   
   if (!isValidObjectId(id)) {
     return { error: "Invalid photo ID." };
@@ -228,6 +248,13 @@ export async function updatePhotoAction(id: string, data: any) {
   const existingPhoto = await PhotoModel.findById(id);
   if (!existingPhoto) {
     return { error: "Photo not found." };
+  }
+  if (data.slug !== undefined && data.slug !== existingPhoto.slug && !isSafeSlug(data.slug)) return { error: "Invalid photograph slug." };
+  if (existingPhoto.publishedAt && data.slug && data.slug !== existingPhoto.slug) return { error: "Previously published slugs are fixed until redirects are supported." };
+
+  if ((data.status && data.status !== "PUBLISHED" && existingPhoto.status === "PUBLISHED") || (data.slug && data.slug !== existingPhoto.slug) || (data.filename && data.filename !== existingPhoto.filename)) {
+    const dependencies = await publishedPhotoDependencies(existingPhoto);
+    if (dependencies.length) return { error: `Photograph is used by ${dependencies.join(", ")}. Update those collections first.` };
   }
 
   // Check for duplicate slug
@@ -292,6 +319,9 @@ export async function updatePhotoAction(id: string, data: any) {
       await deleteImage(existingPhoto.filename);
     } catch (cleanupError) {
       console.error("[CLOUDINARY_OLD_ASSET_DELETE_ERROR]", cleanupError);
+      revalidatePath("/admin/photos");
+      revalidatePath("/admin");
+      revalidatePhotoPublication();
       return { success: true, warning: "Photo updated, but failed to delete old image from Cloudinary." };
     }
   }
@@ -299,10 +329,11 @@ export async function updatePhotoAction(id: string, data: any) {
   revalidatePath("/admin/photos");
   revalidatePath("/admin");
   revalidatePath("/archive");
+  revalidatePhotoPublication();
   return { success: true };
 }
 
-export async function deletePhotoAction(id: string, force: boolean = false) {
+export async function deletePhotoAction(id: string) {
   await requireAdmin();
   
   if (!isValidObjectId(id)) {
@@ -318,10 +349,11 @@ export async function deletePhotoAction(id: string, force: boolean = false) {
 
   // Check if photo is referenced by any project, trail, or journal entry
   const references = await getPhotoReferencesAction(id);
-  if (references.length > 0 && !force) {
+  const publishedDependencies = await publishedPhotoDependencies(photo, false);
+  if (references.length > 0 || publishedDependencies.length > 0) {
     const refNames = references.map((r) => `${r.type}: "${r.title}"`).join(", ");
     return {
-      error: `Cannot delete photo because it is currently referenced in: ${refNames}. Remove it from those collections first, or confirm force delete.`,
+      error: `Cannot delete a referenced photograph. Remove it from collections first: ${[refNames, ...publishedDependencies].filter(Boolean).join(", ")}.`,
       references,
     };
   }
@@ -342,6 +374,7 @@ export async function deletePhotoAction(id: string, force: boolean = false) {
     revalidatePath("/admin/photos");
     revalidatePath("/admin");
     revalidatePath("/archive");
+    revalidatePhotoPublication();
     return { success: true };
   } catch (error) {
     console.error("[DELETE_PHOTO_ERROR]", error);

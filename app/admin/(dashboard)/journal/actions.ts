@@ -3,9 +3,10 @@
 import { requireAdmin } from "../../../../lib/auth/session";
 import { connectToDatabase } from "../../../../lib/db/mongoose";
 import JournalEntryModel from "../../../../lib/db/models/JournalEntry";
-import PhotoModel from "../../../../lib/db/models/Photo";
 import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
+import { isPublicationStatus, isSafeSlug } from "../../../../lib/publication/policy";
+import { journalPublicationError } from "../../../../lib/publication/server";
 
 function isValidObjectId(id: string | null | undefined): boolean {
   if (!id) return false;
@@ -14,11 +15,16 @@ function isValidObjectId(id: string | null | undefined): boolean {
 
 export async function createJournalAction(data: any) {
   await requireAdmin();
+  if (!data || typeof data !== "object" || !isPublicationStatus(data.status ?? "DRAFT")) return { error: "Invalid publication status." };
+  if (Array.isArray(data.relatedPhotoIds) && data.relatedPhotoIds.some((id: unknown) => typeof id !== "string" || !isValidObjectId(id))) return { error: "Invalid related photograph ID." };
+  if (data.coverImage && !isValidObjectId(data.coverImage)) return { error: "Invalid cover photograph ID." };
+  if (data.relatedTrailId && !isValidObjectId(data.relatedTrailId)) return { error: "Invalid related trail ID." };
   await connectToDatabase();
 
   if (!data.title || !data.slug) {
     return { error: "Title and unique slug are required." };
   }
+  if (!isSafeSlug(data.slug)) return { error: "Invalid journal slug." };
 
   const existing = await JournalEntryModel.findOne({ slug: data.slug });
   if (existing) {
@@ -46,12 +52,18 @@ export async function createJournalAction(data: any) {
       publishedAt: data.status === "PUBLISHED" ? new Date() : null,
     };
 
+    if (newDoc.status === "PUBLISHED") {
+      const error = await journalPublicationError(newDoc);
+      if (error) return { error };
+    }
+
     const created = await JournalEntryModel.create(newDoc);
 
     revalidatePath("/admin/journal");
     revalidatePath("/admin");
     revalidatePath("/journal");
     revalidatePath(`/journal/${data.slug}`);
+    revalidatePath("/");
 
     return { success: true, id: created._id.toString() };
   } catch (error) {
@@ -62,6 +74,10 @@ export async function createJournalAction(data: any) {
 
 export async function updateJournalAction(id: string, data: any) {
   await requireAdmin();
+  if (!data || typeof data !== "object" || (data.status !== undefined && !isPublicationStatus(data.status))) return { error: "Invalid publication status." };
+  if (Array.isArray(data.relatedPhotoIds) && data.relatedPhotoIds.some((photoId: unknown) => typeof photoId !== "string" || !isValidObjectId(photoId))) return { error: "Invalid related photograph ID." };
+  if (data.coverImage && !isValidObjectId(data.coverImage)) return { error: "Invalid cover photograph ID." };
+  if (data.relatedTrailId && !isValidObjectId(data.relatedTrailId)) return { error: "Invalid related trail ID." };
   if (!isValidObjectId(id)) {
     return { error: "Invalid journal entry ID." };
   }
@@ -71,6 +87,8 @@ export async function updateJournalAction(id: string, data: any) {
   if (!existing) {
     return { error: "Journal story not found." };
   }
+  if (data.slug !== undefined && data.slug !== existing.slug && !isSafeSlug(data.slug)) return { error: "Invalid journal slug." };
+  if (existing.publishedAt && data.slug && data.slug !== existing.slug) return { error: "Previously published slugs are fixed until redirects are supported." };
 
   if (data.slug && data.slug !== existing.slug) {
     const duplicate = await JournalEntryModel.findOne({ slug: data.slug });
@@ -98,6 +116,11 @@ export async function updateJournalAction(id: string, data: any) {
     status: ["DRAFT", "PUBLISHED", "ARCHIVED"].includes(data.status) ? data.status : existing.status,
   };
 
+  if (updateDoc.status === "PUBLISHED") {
+    const error = await journalPublicationError(updateDoc);
+    if (error) return { error };
+  }
+
   if (updateDoc.status === "PUBLISHED" && existing.status !== "PUBLISHED") {
     updateDoc.publishedAt = existing.publishedAt || new Date();
   }
@@ -112,6 +135,7 @@ export async function updateJournalAction(id: string, data: any) {
     if (data.slug && data.slug !== existing.slug) {
       revalidatePath(`/journal/${data.slug}`);
     }
+    revalidatePath("/");
 
     return { success: true };
   } catch (error) {
@@ -139,6 +163,7 @@ export async function deleteJournalAction(id: string) {
     revalidatePath("/admin");
     revalidatePath("/journal");
     revalidatePath(`/journal/${entry.slug}`);
+    revalidatePath("/");
 
     return { success: true };
   } catch (error) {

@@ -3,16 +3,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import type { Photo } from "../types";
+import { publicProject } from "../lib/public-project";
 import {
-  getAllPublishedPhotos,
-  getPublishedProjects,
-  getPublishedTrails,
+  getPublishedPhotosWithStatus,
+  getPublishedProjectsWithStatus,
+  getPublishedTrailsWithStatus,
   getTrailCoverPhoto,
-  getPublishedJournalEntries,
+  getPublishedJournalEntriesWithStatus,
   getJournalEntryCoverPhoto,
 } from "../lib/data/queries";
 import WanderingHero from "../components/home/WanderingHero";
 import Footer from "../components/navigation/Footer";
+import EditorialUnavailable from "../components/editorial/EditorialUnavailable";
 import "./home.css";
 
 export const metadata: Metadata = {
@@ -51,12 +53,20 @@ function PhotoLink({
 
 export default async function Home() {
   await connection();
-  const [photos, projects, publishedTrails, publishedJournal] = await Promise.all([
-    getAllPublishedPhotos(),
-    getPublishedProjects(),
-    getPublishedTrails(),
-    getPublishedJournalEntries(),
+  const [photoResult, projectResult, trailResult, journalResult] = await Promise.all([
+    getPublishedPhotosWithStatus(),
+    getPublishedProjectsWithStatus(),
+    getPublishedTrailsWithStatus(),
+    getPublishedJournalEntriesWithStatus(),
   ]);
+  if (!photoResult.available || !projectResult.available || !trailResult.available || !journalResult.available) return <EditorialUnavailable label="Home" backHref="/archive" />;
+  const photos = photoResult.items;
+  const publishedTrails = trailResult.items;
+  const publishedJournal = journalResult.items;
+  const projects = projectResult.items.flatMap((project) => {
+    const eligible = publicProject(project, photos);
+    return eligible ? [eligible] : [];
+  });
   // Published Cloudinary records use migration public IDs rather than original filenames.
   const findPhoto = (asset: string) =>
     photos.find((photo) => photo.id === `photo-${asset.slice(-4)}` || photo.filename?.toLowerCase().startsWith(asset.toLowerCase()));

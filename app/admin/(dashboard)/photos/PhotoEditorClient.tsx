@@ -114,12 +114,9 @@ export default function PhotoEditorClient({ initialPhoto, initialReferences = []
         });
       }
 
-      let res;
-      if (isEditing) {
-        res = await updatePhotoAction(initialPhoto._id, finalData);
-      } else {
-        res = await createPhotoAction(finalData);
-      }
+      const res = isEditing
+        ? await updatePhotoAction(initialPhoto._id, finalData)
+        : await createPhotoAction(finalData);
 
       if (res?.error) {
         throw new Error(res.error);
@@ -134,16 +131,13 @@ export default function PhotoEditorClient({ initialPhoto, initialReferences = []
   };
 
   const handleDelete = async () => {
-    let confirmMsg = "Are you sure you want to permanently delete this photo and its asset from Cloudinary?";
-    let force = false;
-
     if (initialReferences.length > 0) {
       const refList = initialReferences.map((r) => `${r.type}: ${r.title}`).join(", ");
-      confirmMsg = `WARNING: This photograph is referenced in published content (${refList}). Deleting it will break those presentations. Are you certain you want to force delete?`;
-      force = true;
+      setError(`Remove this photograph from ${refList} before deleting it.`);
+      return;
     }
 
-    if (!window.confirm(confirmMsg)) {
+    if (!window.confirm("Are you sure you want to permanently delete this photo and its asset from Cloudinary?")) {
       return;
     }
 
@@ -151,7 +145,7 @@ export default function PhotoEditorClient({ initialPhoto, initialReferences = []
     setError(null);
 
     try {
-      const res = await deletePhotoAction(initialPhoto._id, force);
+      const res = await deletePhotoAction(initialPhoto._id);
       if (res?.error) {
         throw new Error(res.error);
       }

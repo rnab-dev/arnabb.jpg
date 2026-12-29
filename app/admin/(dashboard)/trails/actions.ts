@@ -6,6 +6,9 @@ import TrailModel from "../../../../lib/db/models/Trail";
 import PhotoModel from "../../../../lib/db/models/Photo";
 import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
+import JournalEntryModel from "../../../../lib/db/models/JournalEntry";
+import { isPublicationStatus, isSafeSlug } from "../../../../lib/publication/policy";
+import { trailPublicationError } from "../../../../lib/publication/server";
 
 function isValidObjectId(id: string | null | undefined): boolean {
   if (!id) return false;
@@ -14,11 +17,14 @@ function isValidObjectId(id: string | null | undefined): boolean {
 
 export async function createTrailAction(data: any) {
   await requireAdmin();
+  if (!data || typeof data !== "object" || !isPublicationStatus(data.status ?? "DRAFT")) return { error: "Invalid publication status." };
+  if (Array.isArray(data.photoIds) && data.photoIds.some((id: unknown) => typeof id !== "string" || !isValidObjectId(id))) return { error: "Invalid photograph ID." };
   await connectToDatabase();
 
   if (!data.name || !data.slug) {
     return { error: "Name and unique slug are required." };
   }
+  if (!isSafeSlug(data.slug)) return { error: "Invalid trail slug." };
 
   const existing = await TrailModel.findOne({ slug: data.slug });
   if (existing) {
@@ -28,6 +34,10 @@ export async function createTrailAction(data: any) {
   const validPhotoIds = Array.isArray(data.photoIds)
     ? data.photoIds.filter(isValidObjectId).map((id: string) => new mongoose.Types.ObjectId(id))
     : [];
+  if (data.status === "PUBLISHED") {
+    const error = await trailPublicationError(validPhotoIds);
+    if (error) return { error };
+  }
 
   try {
     const newDoc = {
@@ -64,6 +74,8 @@ export async function createTrailAction(data: any) {
     revalidatePath("/admin");
     revalidatePath("/trails");
     revalidatePath(`/trails/${data.slug}`);
+    revalidatePath("/");
+    revalidatePath("/photo/[slug]", "page");
 
     return { success: true, id: created._id.toString() };
   } catch (error) {
@@ -74,6 +86,8 @@ export async function createTrailAction(data: any) {
 
 export async function updateTrailAction(id: string, data: any) {
   await requireAdmin();
+  if (!data || typeof data !== "object" || (data.status !== undefined && !isPublicationStatus(data.status))) return { error: "Invalid publication status." };
+  if (Array.isArray(data.photoIds) && data.photoIds.some((photoId: unknown) => typeof photoId !== "string" || !isValidObjectId(photoId))) return { error: "Invalid photograph ID." };
   if (!isValidObjectId(id)) {
     return { error: "Invalid trail ID." };
   }
@@ -83,6 +97,8 @@ export async function updateTrailAction(id: string, data: any) {
   if (!existing) {
     return { error: "Trail not found." };
   }
+  if (data.slug !== undefined && data.slug !== existing.slug && !isSafeSlug(data.slug)) return { error: "Invalid trail slug." };
+  if (existing.publishedAt && data.slug && data.slug !== existing.slug) return { error: "Previously published slugs are fixed until redirects are supported." };
 
   if (data.slug && data.slug !== existing.slug) {
     const duplicate = await TrailModel.findOne({ slug: data.slug });
@@ -113,6 +129,14 @@ export async function updateTrailAction(id: string, data: any) {
     photoIds: validPhotoIds,
     status: ["DRAFT", "PUBLISHED", "ARCHIVED"].includes(data.status) ? data.status : existing.status,
   };
+  if (existing.status === "PUBLISHED" && updateDoc.status !== "PUBLISHED") {
+    const dependent = await JournalEntryModel.exists({ relatedTrailId: id, status: "PUBLISHED" });
+    if (dependent) return { error: "Unpublish related journal entries before unpublishing this trail." };
+  }
+  if (updateDoc.status === "PUBLISHED") {
+    const error = await trailPublicationError(validPhotoIds);
+    if (error) return { error };
+  }
 
   if (updateDoc.status === "PUBLISHED" && existing.status !== "PUBLISHED") {
     updateDoc.publishedAt = existing.publishedAt || new Date();
@@ -141,6 +165,10 @@ export async function updateTrailAction(id: string, data: any) {
     if (data.slug && data.slug !== existing.slug) {
       revalidatePath(`/trails/${data.slug}`);
     }
+    revalidatePath("/");
+    revalidatePath("/photo/[slug]", "page");
+    revalidatePath("/journal");
+    revalidatePath("/journal/[slug]", "page");
 
     return { success: true };
   } catch (error) {
@@ -160,6 +188,7 @@ export async function deleteTrailAction(id: string) {
   if (!trail) {
     return { error: "Trail not found." };
   }
+  if (await JournalEntryModel.exists({ relatedTrailId: id, status: "PUBLISHED" })) return { error: "Unpublish related journal entries before deleting this trail." };
 
   try {
     // Unlink photos that pointed to this trail
@@ -172,6 +201,10 @@ export async function deleteTrailAction(id: string) {
     revalidatePath("/admin");
     revalidatePath("/trails");
     revalidatePath(`/trails/${trail.slug}`);
+    revalidatePath("/");
+    revalidatePath("/photo/[slug]", "page");
+    revalidatePath("/journal");
+    revalidatePath("/journal/[slug]", "page");
 
     return { success: true };
   } catch (error) {
