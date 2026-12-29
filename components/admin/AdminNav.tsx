@@ -12,6 +12,8 @@ const sections = [
   { label: "Series", href: "/admin/projects" },
   { label: "Trails", href: "/admin/trails" },
   { label: "Journal", href: "/admin/journal" },
+  { label: "Publishing", href: "/admin/publishing" },
+  { label: "Metadata", href: "/admin/metadata" },
 ];
 
 export default function AdminNav({ userEmail }: { userEmail: string }) {

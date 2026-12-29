@@ -276,6 +276,7 @@ export function contentError(
 			return "Invalid inline photograph reference.";
 	}
 	const keys = contentPhotoKeys(kind, value as ContentDraft);
+ if(keys.length>1000)return "The composition exceeds the safe 1000-photograph reference limit.";
 	if (keys.some((key) => !/^[a-f\d]{24}$/i.test(key)))
 		return "Use valid photograph IDs.";
 	if (

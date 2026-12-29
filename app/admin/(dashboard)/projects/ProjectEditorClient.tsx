@@ -1,4 +1,5 @@
 "use client";
+import ProtectedPreviewFrame from "../../../../components/admin/ProtectedPreviewFrame";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -67,7 +68,6 @@ export default function ProjectEditorClient({
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState("");
 	const [preview, setPreview] = useState(false);
-	const [width, setWidth] = useState(1440);
 	const change = (patch: Partial<SeriesDraft>) => {
 		setDraft((previous) => ({ ...previous, ...patch }));
 		setDirty(true);
@@ -249,22 +249,7 @@ export default function ProjectEditorClient({
 				</span>
 			</div>
 			{preview && (
-				<section>
-					<h2>Protected exhibition preview</h2>
-					<button type="button" onClick={() => setWidth(1440)}>
-						Desktop
-					</button>
-					<button type="button" onClick={() => setWidth(390)}>
-						Mobile
-					</button>
-					<div className="series-frame">
-						<iframe
-							title="Saved series preview"
-							src={`/admin/series-preview?id=${id}&revision=${revision}`}
-							style={{ width }}
-						/>
-					</div>
-				</section>
+<ProtectedPreviewFrame title="Protected series draft preview" src={`/admin/series-preview?id=${id}&revision=${revision}`} />
 			)}
 			<fieldset disabled={busy}>
 				<section>

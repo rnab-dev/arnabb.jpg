@@ -1,4 +1,5 @@
 "use client";
+import ProtectedPreviewFrame from "./ProtectedPreviewFrame";
 import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -40,7 +41,6 @@ export default function EditorialWorkbench({ kind, initial }: Props) {
 	const entry = draft as JournalDraft;
 	const [photos, setPhotos] = useState(initial.photos);
 	const [picker, setPicker] = useState<Picker | null>(null);
-	const [width, setWidth] = useState(1440);
 	const [inlineAlt, setInlineAlt] = useState("");
 	const [inlineCaption, setInlineCaption] = useState("");
 	const body = useRef<HTMLTextAreaElement>(null);
@@ -229,21 +229,7 @@ export default function EditorialWorkbench({ kind, initial }: Props) {
 				</p>
 			</div>
 			{editor.preview && (
-				<section>
-					<button type="button" onClick={() => setWidth(1440)}>
-						Desktop
-					</button>
-					<button type="button" onClick={() => setWidth(390)}>
-						Mobile
-					</button>
-					<div className="editorial-preview-frame">
-						<iframe
-							title="Protected saved editorial preview"
-							src={`/admin/editorial-preview?kind=${kind}&id=${editor.id}&revision=${editor.revision}`}
-							style={{ width }}
-						/>
-					</div>
-				</section>
+<ProtectedPreviewFrame title="Protected saved editorial preview" src={`/admin/editorial-preview?kind=${kind}&id=${editor.id}&revision=${editor.revision}`} />
 			)}
 			<fieldset disabled={busy}>
 				<section>

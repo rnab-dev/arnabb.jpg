@@ -86,6 +86,7 @@ export default function MediaInspector({
 			if (result.error) setMessage(result.error);
 			else {
 				setDirty(false);
+        if(result.updatedAt) setDraft(previous=>({...previous,updatedAt:result.updatedAt}));
 				setMessage("Metadata saved.");
 				onSaved();
 			}

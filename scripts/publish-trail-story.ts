@@ -1,3 +1,4 @@
+import { refuseLegacyPublishing } from "../lib/publication/maintenance";
 import dotenv from "dotenv";
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -9,6 +10,7 @@ import Trail from "../lib/db/models/Trail";
 import JournalEntry from "../lib/db/models/JournalEntry";
 
 async function main() {
+  refuseLegacyPublishing();
   console.log("Connecting to MongoDB Atlas...");
   await connectToDatabase();
   console.log("Connected successfully.");

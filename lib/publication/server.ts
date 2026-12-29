@@ -1,6 +1,6 @@
 import { publishedHomepageUses } from "../homepage/server";
 import mongoose from "mongoose";
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "./invalidation";
 import PhotoModel from "../db/models/Photo";
 import ProjectModel from "../db/models/Project";
 import TrailModel from "../db/models/Trail";
@@ -14,14 +14,14 @@ function keyMatches(keys: string[], photo: { _id: unknown; slug: string }): bool
 
 async function unpublishedPhotoError(keys: string[]): Promise<string | null> {
   if (keys.length === 0) return null;
+  if (keys.length > 1000) return "The reference graph exceeds the safe validation limit.";
   const ids = keys.filter((key) => mongoose.Types.ObjectId.isValid(key));
   const photos = await PhotoModel.find({
     status: "PUBLISHED",
     $or: [{ _id: { $in: ids } }, { slug: { $in: keys } }],
   }).select("_id slug").lean();
-  if (keys.some((key) => !photos.some((photo) => keyMatches([key], photo)))) {
-    return "Publish the referenced photographs before publishing this collection.";
-  }
+  const missing = keys.filter(key => !photos.some(photo => keyMatches([key], photo)));
+  if (missing.length) return `Publish the referenced photographs before publishing this collection. Missing or unpublished: ${missing.join(", ")}`;
   return null;
 }
 
@@ -41,7 +41,9 @@ export async function journalPublicationError(entry: { coverImage?: unknown; rel
     .filter(Boolean).map(String);
   const photoError = await unpublishedPhotoError(keys);
   if (photoError) return photoError;
+  if (typeof entry.body === "string" && entry.body.length > 100000) return "Article exceeds the safe validation limit.";
   const sources = journalInlineSources(entry.body);
+  if (sources.length > 1000) return "Inline media exceeds the safe validation limit.";
   if (sources.length) {
     const photos = await PhotoModel.find({ $or: [{ src: { $in: sources } }, { _id: { $in: sources.filter(source => /^photo:[a-f\d]{24}$/i.test(source)).map(source => source.slice(6)) } }], status: "PUBLISHED" }).select("src _id").lean();
     const publishedSources = new Set(photos.flatMap((photo) => [photo.src, `photo:${photo._id}`]));
@@ -57,12 +59,11 @@ export async function journalPublicationError(entry: { coverImage?: unknown; rel
 /** Check published uses, including snapshot-style story blocks and inline Markdown. */
 export async function publishedPhotoDependencies(photo: { _id: unknown; slug: string; src: string }, publishedOnly = true): Promise<string[]> {
   const state: { status?: "PUBLISHED" } = publishedOnly ? { status: "PUBLISHED" } : {};
-  const [projects, trails, journal, managedLegacySlugs] = await Promise.all([
-    ProjectModel.find(state).select("title primary secondaries storyBlocks").lean(),
-    TrailModel.find({ ...state, $or: [{ photoIds: photo._id }, { coverImage: photo._id }, { "chapters.photos.photoId": String(photo._id) }] }).select("name").lean(),
-    JournalEntryModel.find(state).select("title coverImage relatedPhotoIds body").lean(),
-    ProjectModel.find({ slug: { $in: legacyProjects.map((project) => project.slug) } }).select("slug").lean(),
-  ]);
+  const projects = await ProjectModel.find(state).select("title primary secondaries storyBlocks").limit(1001).lean();
+  const trails = await TrailModel.find({ ...state, $or: [{ photoIds: photo._id }, { coverImage: photo._id }, { "chapters.photos.photoId": String(photo._id) }] }).select("name").limit(1001).lean();
+  const journal = await JournalEntryModel.find(state).select("title coverImage relatedPhotoIds body").limit(1001).lean();
+  const managedLegacySlugs = await ProjectModel.find({ slug: { $in: legacyProjects.map(project => project.slug) } }).select("slug").lean();
+  if ([projects,trails,journal].some(items=>items.length>1000)) throw new Error("Dependency scan exceeds the safe limit; indexed reference inspection is required.");
   const dependencies: string[] = [];
   if (await publishedHomepageUses("photo", photo.slug)) dependencies.push("Published homepage");
   for (const project of projects) if (keyMatches(projectPhotoKeys(project), photo)) dependencies.push(`Series: ${project.title}`);

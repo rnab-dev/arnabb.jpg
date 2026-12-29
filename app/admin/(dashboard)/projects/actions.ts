@@ -1,4 +1,5 @@
 "use server";
+import { coordinatePublication } from "../../../../lib/publication/coordination";
 import mongoose from "mongoose";
 import { requireAdmin } from "../../../../lib/auth/session";
 import { connectToDatabase } from "../../../../lib/db/mongoose";
@@ -15,7 +16,7 @@ import {
 	seriesDependencyError,
 	resolveSeriesPhotos,
 } from "../../../../lib/series/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "../../../../lib/publication/invalidation";
 function refresh(slug: string) {
 	for (const path of [
 		"/admin/projects",
@@ -101,6 +102,10 @@ export async function updateProjectAction(
 	return { success: true, revision: revision + 1 };
 }
 export async function publishSeriesAction(id: string, revision: number) {
+ await requireAdmin();
+ return coordinatePublication(() => publishSeriesActionChecked(id, revision));
+}
+async function publishSeriesActionChecked(id: string, revision: number) {
 	await requireAdmin();
 	if (
 		!mongoose.isValidObjectId(id) ||
@@ -153,6 +158,7 @@ export async function publishSeriesAction(id: string, revision: number) {
 				secondaries: draft.secondaries.map((key) => find(key)._id),
 				storyBlocks,
 				status: "PUBLISHED",
+        publishedRevision: revision+1,
 				publishedAt: record.publishedAt ?? new Date(),
 				previousPublished: previous,
 			},
@@ -167,6 +173,10 @@ export async function publishSeriesAction(id: string, revision: number) {
 	return { success: true, revision: revision + 1 };
 }
 export async function unpublishSeriesAction(id: string, revision: number) {
+ await requireAdmin();
+ return coordinatePublication(() => unpublishSeriesActionChecked(id, revision));
+}
+async function unpublishSeriesActionChecked(id: string, revision: number) {
 	await requireAdmin();
 	if (
 		!mongoose.isValidObjectId(id) ||

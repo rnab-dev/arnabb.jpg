@@ -101,6 +101,7 @@ export default function PhotoEditorClient({ initialPhoto, initialReferences = []
       // Prepare final data payload
       const finalData = {
         ...formData,
+        ...(isEditing && initialPhoto.updatedAt ? { updatedAt: initialPhoto.updatedAt } : {}),
         category: formData.category.split(",").map((c: string) => c.trim()).filter(Boolean),
         tags: formData.tags.split(",").map((t: string) => t.trim()).filter(Boolean),
       };

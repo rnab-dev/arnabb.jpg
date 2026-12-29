@@ -8,6 +8,8 @@ import TrailClient from "../../trails/[slug]/TrailClient";
 import JournalClient from "../../journal/[slug]/JournalEntryClient";
 import { editorialPreview } from "../../../lib/editorial/preview";
 import { journalInlineSources } from "../../../lib/publication/policy";
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 export const metadata = {
 	robots: "noindex, nofollow",
 	title: "Private editorial preview",

@@ -1,4 +1,5 @@
 "use server";
+import { coordinatePublication } from "../../../../lib/publication/coordination";
 import { requireAdmin } from "../../../../lib/auth/session";
 import { connectToDatabase } from "../../../../lib/db/mongoose";
 import Homepage from "../../../../lib/db/models/Homepage";
@@ -7,7 +8,7 @@ import {
 	type HomepageConfig,
 } from "../../../../lib/homepage/config";
 import { homepageDependencyError } from "../../../../lib/homepage/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "../../../../lib/publication/invalidation";
 export async function saveHomepageDraft(
 	config: HomepageConfig,
 	revision: number,
@@ -40,6 +41,10 @@ export async function saveHomepageDraft(
 	}
 }
 export async function publishHomepage(revision: number) {
+ await requireAdmin();
+ return coordinatePublication(() => publishHomepageChecked(revision));
+}
+async function publishHomepageChecked(revision: number) {
 	await requireAdmin();
 	if (!Number.isSafeInteger(revision) || revision < 1)
 		return { error: "Save a draft first." };
@@ -54,6 +59,7 @@ export async function publishHomepage(revision: number) {
 		{
 			$set: {
 				published: record.draft,
+        publishedRevision: revision+1,
 				previousPublished: record.published ?? null,
 			},
 			$inc: { revision: 1 },

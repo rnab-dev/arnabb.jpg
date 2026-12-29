@@ -1,3 +1,4 @@
+import { refuseLegacyPublishing } from "../lib/publication/maintenance";
 import dotenv from "dotenv";
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -10,6 +11,7 @@ import { allPhotos } from "../lib/data/photos";
 import { v2 as cloudinaryAdmin } from "cloudinary";
 
 async function main() {
+  refuseLegacyPublishing();
   console.log("Starting Phase 31 Migration...");
   
   if (!process.env.MONGODB_URI || !process.env.CLOUDINARY_URL) {

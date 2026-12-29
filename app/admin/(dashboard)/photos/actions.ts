@@ -1,5 +1,7 @@
 "use server";
 
+import { photoReadiness } from "../../../../lib/publication/readiness";
+import { coordinatePublication } from "../../../../lib/publication/coordination";
 import { libraryQuery, PAGE_SIZE, metadataError, mergeTags, type LibraryOptions } from "../../../../lib/media/library";
 import { requireAdmin } from "../../../../lib/auth/session";
 import { connectToDatabase } from "../../../../lib/db/mongoose";
@@ -10,7 +12,7 @@ import JournalEntryModel from "../../../../lib/db/models/JournalEntry";
 import { verifyUploadedAsset } from "../../../../lib/storage/cloudinary";
 import { validUploadResult } from "../../../../lib/media/upload-validation";
 import { inspectPhotoReferences } from "../../../../lib/media/references";
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "../../../../lib/publication/invalidation";
 import mongoose from "mongoose";
 import { isPublicationStatus, isSafeSlug } from "../../../../lib/publication/policy";
 import { publishedPhotoDependencies, revalidatePhotoPublication } from "../../../../lib/publication/server";
@@ -65,6 +67,13 @@ export async function bulkUpdatePhotoStatusAction(
   ids: string[],
   status: "PUBLISHED" | "DRAFT" | "ARCHIVED"
 ) {
+ await requireAdmin();
+ return coordinatePublication(() => bulkUpdatePhotoStatusActionChecked(ids, status));
+}
+async function bulkUpdatePhotoStatusActionChecked(
+  ids: string[],
+  status: "PUBLISHED" | "DRAFT" | "ARCHIVED"
+) {
   await requireAdmin();
   if (!isPublicationStatus(status) || !Array.isArray(ids) || ids.length === 0 || ids.length > 100 || ids.some((id) => !isValidObjectId(id))) {
     return { error: "Invalid photo IDs or publication status." };
@@ -76,8 +85,9 @@ export async function bulkUpdatePhotoStatusAction(
 
   await connectToDatabase();
 
-  const photos = await PhotoModel.find({ _id: { $in: validIds } }).select("_id slug src status").lean();
+  const photos = await PhotoModel.find({ _id: { $in: validIds } }).lean();
   if (photos.length !== new Set(ids).size) return { error: "A selected photograph no longer exists." };
+  if (status === "PUBLISHED") for (const photo of photos) { const report=photoReadiness(photo);if(report.blockers.length)return {error:`${photo.slug}: ${report.blockers.join(" ")}`}; }
   if (status !== "PUBLISHED") {
     for (const photo of photos) {
       if (photo.status !== "PUBLISHED") continue;
@@ -88,7 +98,7 @@ export async function bulkUpdatePhotoStatusAction(
 
   const update: any = { status };
   if (status === "PUBLISHED") {
-    update.publishedAt = new Date();
+    await PhotoModel.updateMany({ _id: { $in: validIds }, publishedAt: null }, { $set: { publishedAt: new Date() } });
   }
 
   try {
@@ -170,6 +180,10 @@ export async function createPhotoAction(data: any) {
 }
 
 export async function updatePhotoAction(id: string, data: any) {
+ await requireAdmin();
+ return coordinatePublication(() => updatePhotoActionChecked(id, data));
+}
+async function updatePhotoActionChecked(id: string, data: any) {
   await requireAdmin();
   if (!data || typeof data !== "object" || (data.status !== undefined && !isPublicationStatus(data.status))) return { error: "Invalid publication status." };
   
@@ -185,8 +199,9 @@ export async function updatePhotoAction(id: string, data: any) {
   if (!existingPhoto) {
     return { error: "Photo not found." };
   }
+  if (data.updatedAt !== undefined && (!Number.isFinite(new Date(data.updatedAt).getTime()) || new Date(data.updatedAt).getTime() !== existingPhoto.updatedAt?.getTime())) return {error:"Photograph changed in another editor. Reload before saving."};
   if (data.slug !== undefined && data.slug !== existingPhoto.slug && !isSafeSlug(data.slug)) return { error: "Invalid photograph slug." };
-  if (existingPhoto.publishedAt && data.slug && data.slug !== existingPhoto.slug) return { error: "Previously published slugs are fixed until redirects are supported." };
+  if ((existingPhoto.publishedAt || existingPhoto.status === "PUBLISHED") && data.slug && data.slug !== existingPhoto.slug) return { error: "Previously published slugs are fixed until redirects are supported." };
 
   if ((data.status && data.status !== "PUBLISHED" && existingPhoto.status === "PUBLISHED") || (data.slug && data.slug !== existingPhoto.slug) || (data.filename && data.filename !== existingPhoto.filename)) {
     const dependencies = await publishedPhotoDependencies(existingPhoto);
@@ -229,15 +244,17 @@ export async function updatePhotoAction(id: string, data: any) {
   if ((data.filename && data.filename !== existingPhoto.filename) || (data.src && data.src !== existingPhoto.src)) {
     return { error: "Asset replacement is disabled until recoverable media cleanup is available. Upload a separate photograph instead." };
   }
+  if (updateDoc.status === "PUBLISHED") { const report=photoReadiness({...existingPhoto.toObject(),...updateDoc});if(report.blockers.length)return {error:report.blockers.join(" ")}; }
   try {
     await PhotoModel.updateOne({ _id: id }, { $set: updateDoc });
   } catch {
     return { error: "Failed to update database. Original photograph retained." };
   }
+  const saved = await PhotoModel.findById(id).select("updatedAt").lean();
   revalidatePath("/admin/photos");
   revalidatePath("/admin");
   revalidatePhotoPublication();
-  return { success: true };
+  return { success: true, updatedAt: saved?.updatedAt?.toISOString() };
 }
 
 export async function deletePhotoAction(id: string) {
@@ -303,11 +320,13 @@ export async function bulkMetadataAction(ids: string[], changes: { category?: st
   const results: { id: string; error?: string }[] = [];
   for (const id of [...new Set(ids)]) {
     try {
-      const photo = await PhotoModel.findById(id).lean();
-      if (!photo) { results.push({ id, error: "Photograph not found." }); continue; }
-      const payload = { ...photo, category: changes.category ?? photo.category, tags: mergeTags(photo.tags ?? [], changes.addTags ?? [], changes.removeTags ?? []), featured: changes.featured ?? photo.featured, status: changes.archive ? "ARCHIVED" : photo.status };
-      const result = await updatePhotoAction(id, payload);
-      results.push({ id, ...(result.error ? { error: result.error } : {}) });
+      const outcome = await coordinatePublication(async () => {
+        const photo = await PhotoModel.findById(id).lean();
+        if (!photo) return { error: "Photograph not found." };
+        const payload = { ...photo, category: changes.category ?? photo.category, tags: mergeTags(photo.tags ?? [], changes.addTags ?? [], changes.removeTags ?? []), featured: changes.featured ?? photo.featured, status: changes.archive ? "ARCHIVED" : photo.status };
+        return updatePhotoAction(id, payload);
+      });
+      results.push({ id, ...(outcome.error ? { error: outcome.error } : {}) });
     } catch { results.push({ id, error: "Save failed; reload before retrying." }); }
   }
   return { results };

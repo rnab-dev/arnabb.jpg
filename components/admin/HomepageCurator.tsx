@@ -1,4 +1,5 @@
 "use client";
+import ProtectedPreviewFrame from "./ProtectedPreviewFrame";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import type { Photo } from "../../types";
@@ -31,7 +32,6 @@ export default function HomepageCurator({
 	const [message, setMessage] = useState("");
 	const [picker, setPicker] = useState<Slot | null>(null);
 	const [preview, setPreview] = useState(false);
-	const [width, setWidth] = useState(1440);
 	useEffect(() => {
 		if (!dirty) return;
 		const protect = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -329,22 +329,7 @@ export default function HomepageCurator({
 				/>
 			)}
 			{preview && (
-				<section>
-					<h2>Saved draft preview</h2>
-					<button type="button" onClick={() => setWidth(1440)}>
-						Desktop
-					</button>
-					<button type="button" onClick={() => setWidth(390)}>
-						Mobile
-					</button>
-					<div className="curator-preview">
-						<iframe
-							title="Protected homepage draft preview"
-							src={`/admin/homepage-preview?revision=${revision}`}
-							style={{ width }}
-						/>
-					</div>
-				</section>
+<ProtectedPreviewFrame title="Protected homepage draft preview" src={`/admin/homepage-preview?revision=${revision}`} />
 			)}
 		</div>
 	);

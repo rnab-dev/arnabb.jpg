@@ -2,6 +2,8 @@ import { connection } from "next/server";
 import Navigation from "../../../components/navigation/Navigation";
 import ProjectDetailClient from "../../work/[slug]/ProjectDetailClient";
 import { loadSeriesPreview } from "../../../lib/series/server";
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 export const metadata = {
 	robots: "noindex, nofollow",
 	title: "Private series preview",

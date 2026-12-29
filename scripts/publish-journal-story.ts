@@ -1,3 +1,4 @@
+import { refuseLegacyPublishing } from "../lib/publication/maintenance";
 
 import dotenv from "dotenv";
 dotenv.config({ path: ".env.local" });
@@ -9,6 +10,7 @@ import Photo from "../lib/db/models/Photo";
 import JournalEntry from "../lib/db/models/JournalEntry";
 
 async function main() {
+  refuseLegacyPublishing();
   console.log("Connecting to MongoDB Atlas...");
   await connectToDatabase();
   console.log("Connected successfully.");
@@ -31,7 +33,7 @@ async function main() {
   // Find related photos
   const relatedDocs = await Photo.find({ slug: { $in: relatedPhotoSlugs } });
   console.log(`Found ${relatedDocs.length} related photos in MongoDB:`);
-  relatedDocs.forEach(p => console.log(` - ${p.title} (${p.slug}) -> ID: ${p._id}`));
+  relatedDocs.forEach(p => { console.log(` - ${p.title} (${p.slug}) -> ID: ${p._id}`); });
 
   // Preserve order
   const relatedIds = relatedPhotoSlugs

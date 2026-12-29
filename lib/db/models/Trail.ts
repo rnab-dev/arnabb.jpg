@@ -22,6 +22,7 @@ export interface ITrail extends Document {
   publishedAt?: Date;
   editorialDraft?: import("../../editorial/content").TrailDraft;
   revision?: number;
+  publishedRevision?: number;
   previousPublished?: unknown;
   createdAt: Date;
   updatedAt: Date;
@@ -53,6 +54,7 @@ const TrailSchema = new Schema<ITrail>(
     },
     editorialDraft: { type: Schema.Types.Mixed, default: undefined },
     revision: { type: Number, default: 0 },
+    publishedRevision: { type: Number, default: undefined },
     previousPublished: { type: Schema.Types.Mixed, default: undefined },
     publishedAt: { type: Date, default: null },
   },

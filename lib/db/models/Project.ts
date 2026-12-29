@@ -17,6 +17,7 @@ export interface IProject extends Document {
 	storyBlocks: any[];
 	editorialDraft?: import("../../series/composition").SeriesDraft;
 	revision?: number;
+  publishedRevision?: number;
 	previousPublished?: unknown;
 	createdAt: Date;
 	updatedAt: Date;
@@ -86,6 +87,7 @@ const ProjectSchema = new Schema<IProject>(
 		storyBlocks: { type: Schema.Types.Mixed, default: [] },
 		editorialDraft: { type: Schema.Types.Mixed, default: undefined },
 		revision: { type: Number, default: 0 },
+    publishedRevision: { type: Number, default: undefined },
 		previousPublished: { type: Schema.Types.Mixed, default: undefined },
 	},
 	{ timestamps: true },

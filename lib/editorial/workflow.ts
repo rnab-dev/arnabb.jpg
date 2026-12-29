@@ -1,3 +1,4 @@
+import { coordinatePublication } from "../publication/coordination";
 import mongoose, { type Model } from "mongoose";
 import Trail from "../db/models/Trail";
 import Journal from "../db/models/JournalEntry";
@@ -7,7 +8,7 @@ import { connectToDatabase } from "../db/mongoose";
 import { publishedHomepageUses } from "../homepage/server";
 import { journalInlineSources } from "../publication/policy";
 import { revalidatePhotoPublication } from "../publication/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "../publication/invalidation";
 import {
 	revisionFilter,
 	validRevision,
@@ -171,6 +172,10 @@ export async function saveContentDraft(
 	}
 }
 export async function publishContent(kind: Kind, id: string, revision: number) {
+ await requireAdmin();
+ return coordinatePublication(() => publishContentChecked(kind, id, revision));
+}
+async function publishContentChecked(kind: Kind, id: string, revision: number) {
 	await requireAdmin();
 	if (
 		!validKind(kind) ||
@@ -202,6 +207,7 @@ export async function publishContent(kind: Kind, id: string, revision: number) {
 				$set: {
 					...liveFields(kind, draft),
 					status: "PUBLISHED",
+        publishedRevision: revision+1,
 					publishedAt: record.publishedAt ?? new Date(),
 					previousPublished:
 						record.status === "PUBLISHED"
@@ -225,6 +231,14 @@ export async function publishContent(kind: Kind, id: string, revision: number) {
 	}
 }
 export async function unpublishContent(
+	kind: Kind,
+	id: string,
+	revision: number,
+) {
+ await requireAdmin();
+ return coordinatePublication(() => unpublishContentChecked(kind, id, revision));
+}
+async function unpublishContentChecked(
 	kind: Kind,
 	id: string,
 	revision: number,
@@ -263,18 +277,7 @@ export async function loadContentEditor(kind: Kind, id = "") {
 	if (id && !mongoose.isValidObjectId(id)) return null;
 	const record = id ? await model(kind).findById(id).lean() : null;
 	if (id && !record) return null;
-	const draft = record?.editorialDraft ?? fromRecord(kind, record ?? {});
-	// Legacy reverse-linked sequences are adapted read-only, never migrated on load.
-	if (kind === "trails" && record && !record.editorialDraft) {
-		const trail = draft as import("./content").TrailDraft;
-		if (!trail.photoIds.length && !trail.chapters.length) {
-			const legacyPhotos = await PhotoModel.find({ trailId: record._id })
-				.sort({ sortOrder: 1, _id: 1 })
-				.select("_id")
-				.lean();
-			trail.photoIds = legacyPhotos.map((photo) => String(photo._id));
-		}
-	}
+	const draft = record?.editorialDraft ?? (record ? await liveContentDraft(kind,record) : fromRecord(kind,{}));
 	const error = record ? contentError(kind, draft) : null;
 	const photos = error ? [] : (await contentPhotos(kind, draft)).photos;
 	const trails =
@@ -316,4 +319,17 @@ export async function loadContentPreview(
 	const error = await editorialDependencyError(kind, state.draft, false);
 	if (error) return { error };
 	return { state };
+}
+
+export async function liveContentDraft(kind:Kind,record:object){
+ const draft=fromRecord(kind,record);
+ if(kind==="trails"){
+  const trail=draft as import("./content").TrailDraft;
+  if(!trail.coverImage&&!trail.photoIds.length&&!trail.chapters.length){
+   const items=await PhotoModel.find({trailId:(record as {_id:unknown})._id}).sort({sortOrder:1,_id:1}).select("_id").limit(501).lean();
+   if(items.length>500)throw new Error("Legacy trail exceeds the safe editing limit. Review its sequence before editing.");
+   trail.photoIds=items.map(photo=>String(photo._id));
+  }
+ }
+ return draft;
 }
