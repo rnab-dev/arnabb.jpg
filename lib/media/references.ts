@@ -10,7 +10,7 @@ import type { PhotoReference } from "../../app/admin/(dashboard)/photos/actions"
 /** Inspect nested snapshots as well as ObjectId references, without trusting reverse links. */
 export function containsPhoto(value: unknown, photo: { _id: unknown; slug: string; src: string }, depth = 0): boolean {
   if (depth > 30 || value == null) return false;
-  if (typeof value === "string") return value === String(photo._id) || value === photo.slug || value === photo.src || value.includes(`](${photo.src})`);
+  if (typeof value === "string") return value === String(photo._id) || value === photo.slug || value === photo.src || value.includes(`](${photo.src})`) || value.toLowerCase() === `photo:${String(photo._id).toLowerCase()}` || value.toLowerCase().includes(`](photo:${String(photo._id).toLowerCase()})`);
   if (typeof value !== "object") return false;
   if (String(value) === String(photo._id)) return true;
   return Object.values(value).some(item => containsPhoto(item, photo, depth + 1));

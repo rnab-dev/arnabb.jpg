@@ -11,6 +11,7 @@ export type PhotoCategory =
 
 // The canonical photo model
 export interface Photo {
+  databaseId?: string;
   id: string;
   slug: string;
   filename: string;
@@ -73,6 +74,10 @@ export interface Project {
 }
 
 export interface Trail {
+  coverImage?: string | null;
+  journeyStart?: string | null;
+  journeyEnd?: string | null;
+  chapters?: import("../lib/editorial/content").Chapter[];
   id: string;
   slug: string;
   name: string;

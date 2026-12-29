@@ -2,12 +2,7 @@ import type { ReactNode } from "react";
 import type { Photo } from "../../types";
 import EditorialPhoto from "./EditorialPhoto";
 
-function safeHref(href: string) {
-  if (/^https?:\/\//i.test(href) || /^mailto:/i.test(href)) return href;
-  if (/^\/(?!\/)/.test(href) && !Array.from(href).some((character) => character.charCodeAt(0) < 32))
-    return href;
-  return null;
-}
+import { safeHref } from "../../lib/editorial/markdown";
 
 function inline(text: string): ReactNode[] {
   const safeText = text.replace(/!\[[^\]]*\]\([^)]+\)/g, "");
@@ -47,7 +42,7 @@ export default function MarkdownBody({
   inlinePhotos: Photo[];
   returnHref: string;
 }) {
-  const publishedBySource = new Map(inlinePhotos.map((photo) => [photo.src, photo]));
+  const publishedBySource = new Map(inlinePhotos.flatMap(photo => [[photo.src, photo], [`photo:${photo.databaseId ?? photo.id}`, photo]] as [string, Photo][]));
   const blocks = body
     .replace(/\r\n?/g, "\n")
     .split(/\n\s*\n/)
@@ -56,13 +51,15 @@ export default function MarkdownBody({
   return (
     <div className="journal-prose">
       {blocks.map((block, index) => {
-        const image = /^!\[([^\]]*)\]\(([^)]+)\)(?:\n\*[^*\n]+\*)?$/.exec(block);
+        const image = /^!\[([^\]]*)\]\(([^)]+)\)(?:\n\*([^*\n]+)\*)?$/.exec(block);
         if (image) {
-          const photo = publishedBySource.get(image[2]);
+          const photo = publishedBySource.get(/^photo:/i.test(image[2]) ? image[2].toLowerCase() : image[2]);
           return photo ? (
             <EditorialPhoto
               key={index}
               photo={photo}
+              alt={image[1] || undefined}
+              caption={image[3] || undefined}
               href={`/photo/${photo.slug}?from=${encodeURIComponent(returnHref)}`}
               sizes="(max-width: 768px) 90vw, 70vw"
             />

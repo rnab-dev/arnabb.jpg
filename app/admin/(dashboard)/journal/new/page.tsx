@@ -1,25 +1,20 @@
-import React from "react";
-import { requireAdmin } from "../../../../../lib/auth/session";
-import { connectToDatabase } from "../../../../../lib/db/mongoose";
-import TrailModel from "../../../../../lib/db/models/Trail";
-import JournalEditorClient from "../JournalEditorClient";
-
+import { notFound } from "next/navigation";
+import { loadContentEditor } from "../../../../../lib/editorial/workflow";
+import Editor from "../JournalEditorClient";
 export const metadata = {
-  title: "Write Journal Story — Editorial Studio",
-  robots: "noindex, nofollow",
+	robots: "noindex, nofollow",
+	title: "Journal Editor — Editorial Studio",
 };
-
-export default async function NewJournalPage() {
-  await requireAdmin();
-  await connectToDatabase();
-
-  const trails = await TrailModel.find().select("name slug").lean();
-  const serializedTrails = trails.map((t) => ({
-    _id: t._id.toString(),
-    name: t.name,
-    slug: t.slug,
-  }));
-
-  return <JournalEditorClient trails={serializedTrails} />;
+export default async function Page() {
+	const id = "";
+	const initial = await loadContentEditor("journal", id);
+	if (!initial) notFound();
+	if (initial.error)
+		return (
+			<section className="studio-notice">
+				<h1>Saved content needs review</h1>
+				<p>{initial.error} No live content was changed.</p>
+			</section>
+		);
+	return <Editor initial={initial} />;
 }
-

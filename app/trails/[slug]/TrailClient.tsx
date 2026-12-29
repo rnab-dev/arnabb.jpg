@@ -17,7 +17,10 @@ export default function TrailClient({
   coverPhoto: Photo | null;
   relatedTrails: Trail[];
 }) {
-  const sequence = photos.filter((photo) => photo.id !== coverPhoto?.id);
+  const chapters = trail.chapters ?? [];
+  const chapterKeys = new Set(chapters.flatMap(chapter => chapter.photos.map(photo => photo.photoId)));
+  const sequence = photos.filter(photo => photo.id !== coverPhoto?.id && !chapterKeys.has(photo.databaseId ?? photo.id));
+  const journeyDate = [trail.journeyStart, trail.journeyEnd].filter(Boolean).join(" – ") || trail.date;
   const fieldNotes = [
     ["Getting there", trail.howToGetThere],
     ["Moving around", trail.gettingAround],
@@ -35,7 +38,7 @@ export default function TrailClient({
           <header className="trail-detail__head">
             <div className="trail-detail__title">
               <span className="publication-label">
-                A photographic journey{trail.date ? ` / ${trail.date}` : ""}
+                A photographic journey{journeyDate ? ` / ${journeyDate}` : ""}
               </span>
               <h1>{trail.name}</h1>
             </div>
@@ -65,6 +68,11 @@ export default function TrailClient({
               )}
             </div>
           </div>
+          {chapters.map(chapter => <section key={chapter.id} className="trail-detail__sequence" aria-label={chapter.title || "Journey chapter"}>
+            <div className="publication-kicker"><span>{[chapter.day ? `Day ${chapter.day}` : "", chapter.date].filter(Boolean).join(" / ") || "Along the journey"}</span><span>{chapter.title}</span></div>
+            {chapter.body && <div className="trail-detail__body"><div className="trail-detail__label publication-label">{chapter.title}</div><div className="trail-detail__prose">{chapter.body.split(/\n\s*\n/).filter(Boolean).map((paragraph,index)=><p key={index}>{paragraph}</p>)}</div></div>}
+            {chapter.photos.map((placement,index) => { const photo=photos.find(photo => (photo.databaseId ?? photo.id) === placement.photoId); return photo ? <div className={`trail-detail__frame trail-detail__frame--${index % 3}`} key={`${placement.photoId}-${index}`}><EditorialPhoto photo={photo} caption={placement.caption} alt={placement.alt} href={`/photo/${photo.slug}?from=${encodeURIComponent(`/trails/${trail.slug}`)}`} sizes="(max-width: 768px) 90vw, 72vw" /></div> : null; })}
+          </section>)}
           {sequence.length > 0 && (
             <section className="trail-detail__sequence" aria-label="Photographic sequence">
               <div className="publication-kicker">
@@ -72,7 +80,7 @@ export default function TrailClient({
                 <span>{String(photos.length).padStart(2, "0")} photographs</span>
               </div>
               {sequence.map((photo, i) => (
-                <div className={`trail-detail__frame trail-detail__frame--${i % 3}`} key={photo.id}>
+                <div className={`trail-detail__frame trail-detail__frame--${i % 3}`} key={`${photo.id}-${i}`}>
                   <span className="trail-detail__number">{String(i + 2).padStart(2, "0")}</span>
                   <EditorialPhoto
                     photo={photo}

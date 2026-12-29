@@ -45,7 +45,7 @@ function mapProjectDoc(doc: any): Project {
 /**
  * Maps a Mongoose Journal document to the frontend JournalEntry type.
  */
-function mapJournalDoc(doc: any): JournalEntry {
+export function mapJournalDoc(doc: any): JournalEntry {
   return {
     id: doc._id.toString(),
     slug: doc.slug,
@@ -76,11 +76,15 @@ function mapJournalDoc(doc: any): JournalEntry {
 /**
  * Maps a Mongoose Trail document to the frontend Trail type.
  */
-function mapTrailDoc(doc: any): Trail {
+export function mapTrailDoc(doc: any): Trail {
   return {
     id: doc._id.toString(),
     slug: doc.slug,
     name: doc.name,
+    coverImage: doc.coverImage ? String(doc.coverImage) : null,
+    journeyStart: doc.journeyStart || null,
+    journeyEnd: doc.journeyEnd || null,
+    chapters: Array.isArray(doc.chapters) ? doc.chapters : [],
     location: doc.location || null,
     country: doc.country || null,
     date: doc.date
@@ -112,6 +116,7 @@ function mapPhotoDoc(doc: any): Photo {
   return {
     id,
     slug: doc.slug,
+    databaseId: doc._id.toString(),
     filename: doc.filename,
     src: doc.src,
     width: doc.width,
@@ -197,10 +202,14 @@ export async function getTrailPhotos(trailId: string): Promise<Photo[]> {
     await connectToDatabase();
     const trail = await TrailModel.findOne({ _id: trailId, status: "PUBLISHED" }).lean();
     if (!trail) return [];
-    if (trail.photoIds?.length > 0) {
-      const docs = await PhotoModel.find({ _id: { $in: trail.photoIds }, status: "PUBLISHED" }).lean();
+    const chapterIds = (trail.chapters ?? []).flatMap(chapter => chapter.photos?.map(photo => photo.photoId) ?? []);
+    const flatIds = (trail.photoIds ?? []).map(String);
+    const additionalIds = [...(trail.coverImage ? [String(trail.coverImage)] : []), ...chapterIds].filter(id => !flatIds.includes(id));
+    const orderedIds = [...flatIds, ...new Set(additionalIds)].filter(id => mongoose.isValidObjectId(id));
+    if (orderedIds.length > 0) {
+      const docs = await PhotoModel.find({ _id: { $in: orderedIds }, status: "PUBLISHED" }).lean();
       const byId = new Map(docs.map(doc => [doc._id.toString(), mapPhotoDoc(doc)]));
-      return trail.photoIds.flatMap(id => { const photo = byId.get(id.toString()); return photo ? [photo] : []; });
+      return orderedIds.flatMap(id => { const photo = byId.get(id); return photo ? [photo] : []; });
     }
     const docs = await PhotoModel.find({ trailId, status: "PUBLISHED" }).sort({ sortOrder: 1 }).lean();
     return docs.map(mapPhotoDoc);
@@ -214,6 +223,9 @@ export async function getTrailCoverPhoto(trailId: string): Promise<Photo | null>
   try {
     const photos = await getTrailPhotos(trailId);
     if (photos.length === 0) return null;
+    await connectToDatabase();
+    const trail = await TrailModel.findOne({ _id: trailId, status: "PUBLISHED" }).select("coverImage").lean();
+    if (trail?.coverImage) return photos.find(photo => photo.databaseId === String(trail.coverImage)) ?? null;
     const featured = photos.find(p => p.featured);
     return featured || photos[0];
   } catch (err) {
@@ -315,7 +327,8 @@ export async function getPublishedPhotosBySources(sources: string[]): Promise<Ph
   if (sources.length === 0) return [];
   try {
     await connectToDatabase();
-    const docs = await PhotoModel.find({ src: { $in: sources }, status: "PUBLISHED" }).lean();
+    const ids = sources.filter(source => /^photo:[a-f\d]{24}$/i.test(source)).map(source => source.slice(6));
+    const docs = await PhotoModel.find({ $or: [{ src: { $in: sources } }, { _id: { $in: ids } }], status: "PUBLISHED" }).lean();
     return docs.map(mapPhotoDoc);
   } catch (err) {
     logPublicFailure("Failed to query inline journal photos:", err);

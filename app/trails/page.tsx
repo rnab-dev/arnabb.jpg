@@ -16,7 +16,7 @@ export default async function TrailsIndexPage() {
       const photos = await getTrailPhotos(trail.id);
       return {
         trail,
-        coverPhoto: photos.find((photo) => photo.featured) ?? photos[0] ?? null,
+        coverPhoto: trail.coverImage ? photos.find(photo => photo.databaseId === trail.coverImage) ?? null : photos.find((photo) => photo.featured) ?? photos[0] ?? null,
         photoCount: photos.length,
       };
     }),

@@ -12,6 +12,9 @@ export interface IJournalEntry extends Document {
   tags: string[];
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   publishedAt?: Date;
+  editorialDraft?: import("../../editorial/content").JournalDraft;
+  revision?: number;
+  previousPublished?: unknown;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -32,6 +35,9 @@ const JournalEntrySchema = new Schema<IJournalEntry>(
       enum: ["DRAFT", "PUBLISHED", "ARCHIVED"],
       default: "DRAFT",
     },
+    editorialDraft: { type: Schema.Types.Mixed, default: undefined },
+    revision: { type: Number, default: 0 },
+    previousPublished: { type: Schema.Types.Mixed, default: undefined },
     publishedAt: { type: Date, default: null },
   },
   { timestamps: true }

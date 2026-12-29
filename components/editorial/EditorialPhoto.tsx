@@ -5,12 +5,16 @@ import { photoDimensions } from "../../lib/photo-layout";
 
 export default function EditorialPhoto({
   photo,
+  caption,
+  alt,
   href,
   priority = false,
   className = "",
   sizes = "(max-width: 768px) 90vw, 80vw",
 }: {
   photo: Photo;
+  caption?: string;
+  alt?: string;
   href?: string;
   priority?: boolean;
   className?: string;
@@ -20,7 +24,7 @@ export default function EditorialPhoto({
   const content = (
     <Image
       src={photo.src}
-      alt={photo.alt || photo.title || "Photograph"}
+      alt={alt || photo.alt || photo.title || "Photograph"}
       width={width}
       height={height}
       priority={priority}
@@ -37,7 +41,7 @@ export default function EditorialPhoto({
       ) : (
         content
       )}
-      {(photo.shortCaption || photo.title) && <figcaption>{photo.shortCaption || photo.title}</figcaption>}
+      {(caption || photo.shortCaption || photo.title) && <figcaption>{caption || photo.shortCaption || photo.title}</figcaption>}
     </figure>
   );
 }

@@ -1,14 +1,20 @@
-import React from "react";
-import { requireAdmin } from "../../../../../lib/auth/session";
-import TrailEditorClient from "../TrailEditorClient";
-
+import { notFound } from "next/navigation";
+import { loadContentEditor } from "../../../../../lib/editorial/workflow";
+import Editor from "../TrailEditorClient";
 export const metadata = {
-  title: "Create Trail — Editorial Studio",
-  robots: "noindex, nofollow",
+	robots: "noindex, nofollow",
+	title: "Trail Editor — Editorial Studio",
 };
-
-export default async function NewTrailPage() {
-  await requireAdmin();
-  return <TrailEditorClient />;
+export default async function Page() {
+	const id = "";
+	const initial = await loadContentEditor("trails", id);
+	if (!initial) notFound();
+	if (initial.error)
+		return (
+			<section className="studio-notice">
+				<h1>Saved content needs review</h1>
+				<p>{initial.error} No live content was changed.</p>
+			</section>
+		);
+	return <Editor initial={initial} />;
 }
-

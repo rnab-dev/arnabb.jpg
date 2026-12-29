@@ -97,7 +97,7 @@ export default async function AdminTrailsPage() {
                     </td>
                     <td>
                       <div style={{ fontWeight: 500, color: "var(--admin-text)", marginBottom: "4px" }}>
-                        {trail.name}
+                        {trail.editorialDraft?.name || trail.name}
                       </div>
                       <div style={{ fontFamily: "var(--admin-font-mono)", fontSize: "11px", color: "var(--admin-text-faint)" }}>
                         {trail.slug}
@@ -117,7 +117,7 @@ export default async function AdminTrailsPage() {
                     </td>
                     <td>
                       <span className={`status-pill ${(trail.status || "DRAFT").toLowerCase()}`}>
-                        ● {trail.status || "DRAFT"}
+                        ● {trail.status || "DRAFT"}{trail.editorialDraft ? ` · saved draft r${trail.revision}` : ""}
                       </span>
                     </td>
                     <td style={{ textAlign: "right" }}>

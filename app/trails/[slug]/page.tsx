@@ -32,7 +32,7 @@ export default async function TrailPage({ params }: { params: Promise<{ slug: st
   }
 
   const photos = await getTrailPhotos(trail.id);
-  const coverPhoto = photos.find((photo) => photo.featured) ?? photos[0] ?? null;
+  const coverPhoto = trail.coverImage ? photos.find(photo => photo.databaseId === trail.coverImage) ?? null : photos.find((photo) => photo.featured) ?? photos[0] ?? null;
   const publishedTrails = await getPublishedTrails();
   const relatedTrails = publishedTrails
     .filter(

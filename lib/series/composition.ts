@@ -187,8 +187,4 @@ export function moveItem<T>(items: T[], from: number, to: number) {
 	next.splice(to, 0, item);
 	return next;
 }
-export function revisionFilter(id: string, revision: number) {
-	return revision === 0
-		? { _id: id, $or: [{ revision: 0 }, { revision: { $exists: false } }] }
-		: { _id: id, revision };
-}
+export { revisionFilter } from "../editorial/revisions";

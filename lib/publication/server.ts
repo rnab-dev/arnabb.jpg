@@ -43,9 +43,9 @@ export async function journalPublicationError(entry: { coverImage?: unknown; rel
   if (photoError) return photoError;
   const sources = journalInlineSources(entry.body);
   if (sources.length) {
-    const photos = await PhotoModel.find({ src: { $in: sources }, status: "PUBLISHED" }).select("src").lean();
-    const publishedSources = new Set(photos.map((photo) => photo.src));
-    if (sources.some((source) => !publishedSources.has(source))) return "Publish the inline photographs before publishing this journal entry.";
+    const photos = await PhotoModel.find({ $or: [{ src: { $in: sources } }, { _id: { $in: sources.filter(source => /^photo:[a-f\d]{24}$/i.test(source)).map(source => source.slice(6)) } }], status: "PUBLISHED" }).select("src _id").lean();
+    const publishedSources = new Set(photos.flatMap((photo) => [photo.src, `photo:${photo._id}`]));
+    if (sources.some((source) => !publishedSources.has(/^photo:/i.test(source) ? source.toLowerCase() : source))) return "Publish the inline photographs before publishing this journal entry.";
   }
   if (entry.relatedTrailId) {
     const trail = await TrailModel.exists({ _id: entry.relatedTrailId, status: "PUBLISHED" });
@@ -59,7 +59,7 @@ export async function publishedPhotoDependencies(photo: { _id: unknown; slug: st
   const state: { status?: "PUBLISHED" } = publishedOnly ? { status: "PUBLISHED" } : {};
   const [projects, trails, journal, managedLegacySlugs] = await Promise.all([
     ProjectModel.find(state).select("title primary secondaries storyBlocks").lean(),
-    TrailModel.find({ ...state, photoIds: photo._id }).select("name").lean(),
+    TrailModel.find({ ...state, $or: [{ photoIds: photo._id }, { coverImage: photo._id }, { "chapters.photos.photoId": String(photo._id) }] }).select("name").lean(),
     JournalEntryModel.find(state).select("title coverImage relatedPhotoIds body").lean(),
     ProjectModel.find({ slug: { $in: legacyProjects.map((project) => project.slug) } }).select("slug").lean(),
   ]);
@@ -69,7 +69,7 @@ export async function publishedPhotoDependencies(photo: { _id: unknown; slug: st
   for (const trail of trails) dependencies.push(`Trail: ${trail.name}`);
   for (const entry of journal) {
     const keys = [entry.coverImage, ...(entry.relatedPhotoIds ?? [])].filter(Boolean).map(String);
-    if (keys.includes(String(photo._id)) || journalInlineSources(entry.body).includes(photo.src)) dependencies.push(`Journal: ${entry.title}`);
+    if (keys.includes(String(photo._id)) || journalInlineSources(entry.body).some(source => source === photo.src || source.toLowerCase() === `photo:${photo._id}`)) dependencies.push(`Journal: ${entry.title}`);
   }
   const owned = new Set(managedLegacySlugs.map((project) => project.slug));
   for (const project of legacyProjects) {

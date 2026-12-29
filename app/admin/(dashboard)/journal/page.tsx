@@ -95,7 +95,7 @@ export default async function AdminJournalPage() {
                     </td>
                     <td>
                       <div style={{ fontWeight: 500, color: "var(--admin-text)", marginBottom: "4px" }}>
-                        {entry.title}
+                        {entry.editorialDraft?.title || entry.title}
                       </div>
                       <div style={{ fontFamily: "var(--admin-font-mono)", fontSize: "11px", color: "var(--admin-text-faint)" }}>
                         {entry.slug}
@@ -115,7 +115,7 @@ export default async function AdminJournalPage() {
                     </td>
                     <td>
                       <span className={`status-pill ${(entry.status || "DRAFT").toLowerCase()}`}>
-                        ● {entry.status || "DRAFT"}
+                        ● {entry.status || "DRAFT"}{entry.editorialDraft ? ` · saved draft r${entry.revision}` : ""}
                       </span>
                     </td>
                     <td style={{ textAlign: "right" }}>
