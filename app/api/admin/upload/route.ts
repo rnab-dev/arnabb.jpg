@@ -1,3 +1,4 @@
+import { imageMime, validUploadResult } from "../../../../lib/media/upload-validation";
 import { NextResponse } from "next/server";
 import { uploadImage } from "../../../../lib/storage/cloudinary";
 import { verifySession } from "../../../../lib/auth/session";
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
 
-    if (!file) {
+    if (!(file instanceof File)) {
       return NextResponse.json(
         { error: "No file provided in the request." },
         { status: 400 }
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
     }
 
     // Validate MIME type to ensure only images are accepted
-    if (!file.type.startsWith("image/")) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       return NextResponse.json(
         { error: "Unsupported file type. Must be an image." },
         { status: 400 }
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
     }
 
     // Enforce file size limit
-    if (file.size > MAX_FILE_SIZE) {
+    if (file.size === 0 || file.size > MAX_FILE_SIZE) {
       return NextResponse.json(
         { error: "File exceeds the maximum upload size of 15MB." },
         { status: 400 }
@@ -41,8 +42,12 @@ export async function POST(request: Request) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
+    if (imageMime(buffer) !== file.type) return NextResponse.json({ error: "Image content does not match its declared type." }, { status: 400 });
+
     // Pipe the buffer to Cloudinary
     const result = await uploadImage(buffer, file.name);
+
+    if (!validUploadResult(result)) throw new Error("Invalid storage response; asset retained for reconciliation.");
 
     // Return the specific metadata Mongoose will eventually need
     return NextResponse.json(

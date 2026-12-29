@@ -137,7 +137,7 @@ export default function PhotoEditorClient({ initialPhoto, initialReferences = []
       return;
     }
 
-    if (!window.confirm("Are you sure you want to permanently delete this photo and its asset from Cloudinary?")) {
+    if (!window.confirm("Check whether this photograph can be removed? Original assets are retained; permanent deletion is currently disabled.")) {
       return;
     }
 

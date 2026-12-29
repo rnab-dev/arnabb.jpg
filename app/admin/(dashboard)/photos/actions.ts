@@ -6,7 +6,9 @@ import PhotoModel from "../../../../lib/db/models/Photo";
 import ProjectModel from "../../../../lib/db/models/Project";
 import TrailModel from "../../../../lib/db/models/Trail";
 import JournalEntryModel from "../../../../lib/db/models/JournalEntry";
-import { deleteImage } from "../../../../lib/storage/cloudinary";
+import { verifyUploadedAsset } from "../../../../lib/storage/cloudinary";
+import { validUploadResult } from "../../../../lib/media/upload-validation";
+import { inspectPhotoReferences } from "../../../../lib/media/references";
 import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 import { isPublicationStatus, isSafeSlug } from "../../../../lib/publication/policy";
@@ -19,7 +21,7 @@ function isValidObjectId(id: string | null | undefined): boolean {
 }
 
 export interface PhotoReference {
-  type: "PROJECT" | "TRAIL" | "JOURNAL";
+  type: "PROJECT" | "TRAIL" | "JOURNAL" | "HOMEPAGE" | "LEGACY" | "REVERSE";
   id: string;
   title: string;
   slug: string;
@@ -33,52 +35,9 @@ export async function getPhotoReferencesAction(id: string): Promise<PhotoReferen
   if (!isValidObjectId(id)) return [];
 
   await connectToDatabase();
-  const objId = new mongoose.Types.ObjectId(id);
+  const photo = await PhotoModel.findById(id).lean();
+  return photo ? inspectPhotoReferences(photo) : [];
 
-  const [projects, trails, journalEntries] = await Promise.all([
-    ProjectModel.find({
-      $or: [{ primary: objId }, { secondaries: objId }],
-    }).select("title label slug").lean(),
-
-    TrailModel.find({
-      photoIds: objId,
-    }).select("name slug").lean(),
-
-    JournalEntryModel.find({
-      $or: [{ coverImage: objId }, { relatedPhotoIds: objId }],
-    }).select("title slug").lean(),
-  ]);
-
-  const refs: PhotoReference[] = [];
-
-  projects.forEach((p: any) => {
-    refs.push({
-      type: "PROJECT",
-      id: p._id.toString(),
-      title: p.title || p.label || "Untitled Project",
-      slug: p.slug,
-    });
-  });
-
-  trails.forEach((t: any) => {
-    refs.push({
-      type: "TRAIL",
-      id: t._id.toString(),
-      title: t.name || "Untitled Trail",
-      slug: t.slug,
-    });
-  });
-
-  journalEntries.forEach((j: any) => {
-    refs.push({
-      type: "JOURNAL",
-      id: j._id.toString(),
-      title: j.title || "Untitled Journal Story",
-      slug: j.slug,
-    });
-  });
-
-  return refs;
 }
 
 /**
@@ -198,6 +157,9 @@ export async function createPhotoAction(data: any) {
   }
 
   try {
+    const asset = await verifyUploadedAsset(data.filename);
+    if (!validUploadResult(asset) || asset.secure_url !== data.src || asset.width !== Number(data.width) || asset.height !== Number(data.height)) return { error: "Upload metadata does not match the owned storage asset." };
+    if (await PhotoModel.exists({ filename: data.filename })) return { error: "This asset is already in the media library. Reuse the existing photograph." };
     const newDoc = {
       slug: data.slug,
       filename: data.filename, // public_id from cloudinary
@@ -218,8 +180,8 @@ export async function createPhotoAction(data: any) {
       status: ["DRAFT", "PUBLISHED", "ARCHIVED"].includes(data.status) ? data.status : "DRAFT",
       photographerNote: data.photographerNote || null,
       sortOrder: Number(data.sortOrder) || 0,
-      projectId: isValidObjectId(data.projectId) ? new mongoose.Types.ObjectId(data.projectId) : null,
-      trailId: isValidObjectId(data.trailId) ? new mongoose.Types.ObjectId(data.trailId) : null,
+      projectId: null,
+      trailId: null,
       publishedAt: data.status === "PUBLISHED" ? new Date() : null,
     };
 
@@ -282,53 +244,24 @@ export async function updatePhotoAction(id: string, data: any) {
     status: ["DRAFT", "PUBLISHED", "ARCHIVED"].includes(data.status) ? data.status : existingPhoto.status,
     photographerNote: data.photographerNote || null,
     sortOrder: data.sortOrder !== undefined ? Number(data.sortOrder) : existingPhoto.sortOrder,
-    projectId: isValidObjectId(data.projectId) ? new mongoose.Types.ObjectId(data.projectId) : null,
-    trailId: isValidObjectId(data.trailId) ? new mongoose.Types.ObjectId(data.trailId) : null,
+    projectId: existingPhoto.projectId,
+    trailId: existingPhoto.trailId,
   };
 
   if (updateDoc.status === "PUBLISHED" && existingPhoto.status !== "PUBLISHED") {
     updateDoc.publishedAt = existingPhoto.publishedAt || new Date();
   }
 
-  // If a new image was uploaded
-  const isImageReplaced = data.filename && data.filename !== existingPhoto.filename;
-  if (isImageReplaced) {
-    updateDoc.filename = data.filename;
-    updateDoc.src = data.src;
-    updateDoc.width = Number(data.width);
-    updateDoc.height = Number(data.height);
+  if ((data.filename && data.filename !== existingPhoto.filename) || (data.src && data.src !== existingPhoto.src)) {
+    return { error: "Asset replacement is disabled until recoverable media cleanup is available. Upload a separate photograph instead." };
   }
-
   try {
     await PhotoModel.updateOne({ _id: id }, { $set: updateDoc });
-  } catch (error) {
-    console.error("[UPDATE_PHOTO_ERROR]", error);
-    if (isImageReplaced && data.filename) {
-      try {
-        await deleteImage(data.filename);
-      } catch (cleanupError) {
-        console.error("[CLOUDINARY_CLEANUP_ERROR]", cleanupError);
-      }
-    }
-    return { error: "Failed to update database." };
+  } catch {
+    return { error: "Failed to update database. Original photograph retained." };
   }
-
-  // DB update succeeded. Safely delete old Cloudinary asset if replaced.
-  if (isImageReplaced && existingPhoto.filename) {
-    try {
-      await deleteImage(existingPhoto.filename);
-    } catch (cleanupError) {
-      console.error("[CLOUDINARY_OLD_ASSET_DELETE_ERROR]", cleanupError);
-      revalidatePath("/admin/photos");
-      revalidatePath("/admin");
-      revalidatePhotoPublication();
-      return { success: true, warning: "Photo updated, but failed to delete old image from Cloudinary." };
-    }
-  }
-
   revalidatePath("/admin/photos");
   revalidatePath("/admin");
-  revalidatePath("/archive");
   revalidatePhotoPublication();
   return { success: true };
 }
@@ -358,26 +291,5 @@ export async function deletePhotoAction(id: string) {
     };
   }
 
-  const publicId = photo.filename;
-
-  try {
-    if (publicId) {
-      await deleteImage(publicId);
-    }
-  } catch (error) {
-    console.error("[CLOUDINARY_DELETE_ERROR]", error);
-    return { error: "Failed to delete image from Cloudinary. Photo record not deleted." };
-  }
-
-  try {
-    await PhotoModel.deleteOne({ _id: id });
-    revalidatePath("/admin/photos");
-    revalidatePath("/admin");
-    revalidatePath("/archive");
-    revalidatePhotoPublication();
-    return { success: true };
-  } catch (error) {
-    console.error("[DELETE_PHOTO_ERROR]", error);
-    return { error: "Image deleted from Cloudinary, but failed to delete database record." };
-  }
+  return { error: "Permanent deletion is disabled until durable cleanup and reference locking are available. The photograph and original asset have been retained." };
 }

@@ -73,13 +73,6 @@ export async function createProjectAction(data: any) {
 
     const created = await ProjectModel.create(newDoc);
 
-    // Link photos to this project
-    const allPhotoIds = [validPrimary, ...validSecondaries];
-    await PhotoModel.updateMany(
-      { _id: { $in: allPhotoIds } },
-      { $set: { projectId: created._id } }
-    );
-
     revalidatePath("/admin/projects");
     revalidatePath("/admin");
     revalidatePath("/work");
@@ -157,18 +150,6 @@ export async function updateProjectAction(id: string, data: any) {
 
   try {
     await ProjectModel.updateOne({ _id: id }, { $set: updateDoc });
-
-    // Update Photo.projectId references
-    const projObjId = new mongoose.Types.ObjectId(id);
-    const allPhotoIds = [validPrimary, ...validSecondaries];
-    await PhotoModel.updateMany(
-      { projectId: projObjId, _id: { $nin: allPhotoIds } },
-      { $set: { projectId: null } }
-    );
-    await PhotoModel.updateMany(
-      { _id: { $in: allPhotoIds } },
-      { $set: { projectId: projObjId } }
-    );
 
     revalidatePath("/admin/projects");
     revalidatePath("/admin");

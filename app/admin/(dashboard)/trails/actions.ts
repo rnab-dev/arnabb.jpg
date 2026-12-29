@@ -62,14 +62,6 @@ export async function createTrailAction(data: any) {
 
     const created = await TrailModel.create(newDoc);
 
-    // If photos are associated, also update Photo.trailId
-    if (validPhotoIds.length > 0) {
-      await PhotoModel.updateMany(
-        { _id: { $in: validPhotoIds } },
-        { $set: { trailId: created._id } }
-      );
-    }
-
     revalidatePath("/admin/trails");
     revalidatePath("/admin");
     revalidatePath("/trails");
@@ -144,19 +136,6 @@ export async function updateTrailAction(id: string, data: any) {
 
   try {
     await TrailModel.updateOne({ _id: id }, { $set: updateDoc });
-
-    // Update Photo.trailId references
-    const trailObjId = new mongoose.Types.ObjectId(id);
-    await PhotoModel.updateMany(
-      { trailId: trailObjId, _id: { $nin: validPhotoIds } },
-      { $set: { trailId: null } }
-    );
-    if (validPhotoIds.length > 0) {
-      await PhotoModel.updateMany(
-        { _id: { $in: validPhotoIds } },
-        { $set: { trailId: trailObjId } }
-      );
-    }
 
     revalidatePath("/admin/trails");
     revalidatePath("/admin");

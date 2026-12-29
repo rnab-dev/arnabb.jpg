@@ -22,7 +22,8 @@ export async function uploadImage(
   return new Promise((resolve, reject) => {
     const uploadOptions: any = {
       folder: "portfolio/photos",
-      transformation: [{ width: 2560, crop: "limit" }],
+      overwrite: false,
+      unique_filename: true,
     };
     if (options?.public_id) {
       uploadOptions.public_id = options.public_id;
@@ -52,12 +53,11 @@ export async function uploadImage(
  * This should be restricted to authenticated Admin server contexts.
  */
 export async function deleteImage(publicId: string): Promise<any> {
-  return new Promise((resolve, reject) => {
-    cloudinary.uploader.destroy(publicId, (error, result) => {
-      if (error) {
-        return reject(error);
-      }
-      resolve(result);
-    });
-  });
+  throw new Error("Permanent asset deletion is disabled pending durable cleanup infrastructure.");
+}
+
+/** Verify ownership from storage before accepting upload metadata from a client. */
+export async function verifyUploadedAsset(publicId: string) {
+  if (!/^portfolio\/photos\/[a-zA-Z0-9_-]+$/.test(publicId)) throw new Error("Invalid asset identifier");
+  return cloudinary.api.resource(publicId, { resource_type: "image", type: "upload" });
 }
