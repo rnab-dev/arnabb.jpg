@@ -510,7 +510,7 @@
   padding: var(--space-4) var(--space-5);
   background-color: rgba(255, 77, 79, 0.1);
   border-left: 3px solid #ff4d4f;
-  color: #ff7875;
+  color: #A13225;
   font-family: var(--admin-font-mono);
   font-size: 13px;
   margin-bottom: var(--space-6);
@@ -746,7 +746,7 @@
   font-family: var(--admin-font-mono);
   font-size: 12px;
   font-weight: 600;
-  color: #ff7875;
+  color: #A13225;
   margin: 0 0 2px 0;
 }
 
@@ -759,7 +759,7 @@
 .danger-delete-btn {
   padding: 10px 18px;
   background-color: transparent;
-  color: #ff7875;
+  color: #A13225;
   border: 1px solid rgba(255, 77, 79, 0.4);
   font-family: var(--admin-font-mono);
   font-size: 12px;
@@ -819,7 +819,7 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-4) var(--space-6);
-  background-color: #1a1a1a;
+  background-color: var(--admin-surface);
   border: 1px solid var(--admin-accent-ochre);
   border-radius: 2px;
   gap: var(--space-4);
@@ -857,7 +857,7 @@
 }
 
 .bulk-bar-clear:hover {
-  color: #ff7875;
+  color: #A13225;
 }
 
 .bulk-actions-group {
@@ -888,8 +888,8 @@
 
 .bulk-action-btn.published:hover:not(:disabled) {
   background-color: rgba(210, 175, 66, 0.15);
-  border-color: #D2AF42;
-  color: #D2AF42;
+  border-color: var(--admin-accent-ochre);
+  color: var(--admin-accent-ochre);
 }
 
 .bulk-action-btn:disabled {
@@ -907,7 +907,7 @@
   width: 16px;
   height: 16px;
   cursor: pointer;
-  accent-color: #D2AF42;
+  accent-color: var(--admin-accent-ochre);
 }
 
 /* Reference Badges in Photo Editor */
@@ -942,7 +942,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  background-color: #161616;
+  background-color: var(--admin-surface);
   border: 1px solid rgba(241, 239, 232, 0.15);
   border-radius: 2px;
   font-family: var(--admin-font-mono);
@@ -952,7 +952,7 @@
 }
 
 .editor-ref-type {
-  color: #D2AF42;
+  color: var(--admin-accent-ochre);
   font-size: 9px;
   letter-spacing: 0.1em;
 }

@@ -1,0 +1,14 @@
+[
+  {
+    "width": 390,
+    "url": "http://localhost:3000/admin/login",
+    "unauthenticatedBlocked": true,
+    "overflow": false
+  },
+  {
+    "width": 1440,
+    "url": "http://localhost:3000/admin/login",
+    "unauthenticatedBlocked": true,
+    "overflow": false
+  }
+]
