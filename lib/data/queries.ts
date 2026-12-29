@@ -323,10 +323,8 @@ export async function getJournalEntryCoverPhoto(entry: JournalEntry): Promise<Ph
 export async function getAllPublishedPhotos(): Promise<Photo[]> {
   try {
     await connectToDatabase();
-    const docs = await PhotoModel.find({ status: "PUBLISHED" }).sort({ sortOrder: 1 }).lean();
-    if (docs.length > 0) {
-      return docs.map(mapPhotoDoc);
-    }
+    const docs = await PhotoModel.find({ status: "PUBLISHED" }).sort({ sortOrder: 1, slug: 1 }).lean();
+    return docs.map(mapPhotoDoc);
   } catch (err) {
     console.error("Failed to query all published photos from DB, using fallback:", err);
   }
@@ -402,11 +400,11 @@ export async function getPhotoBySlug(slug: string): Promise<Photo | null> {
   try {
     await connectToDatabase();
     const doc = await PhotoModel.findOne({ slug, status: "PUBLISHED" }).lean();
-    if (doc) return mapPhotoDoc(doc);
+    return doc ? mapPhotoDoc(doc) : null;
   } catch (err) {
     console.error("Failed to query photo by slug from DB, using fallback:", err);
   }
-  const match = staticPhotos.find(p => p.slug === slug);
+  const match = staticPhotos.find(p => p.slug === slug && p.published);
   return match || null;
 }
 
@@ -416,7 +414,7 @@ export async function getAdjacentPhotos(slug: string): Promise<{ previous: Photo
   
   const currentIndex = sortedPhotos.findIndex(p => p.slug === slug);
   
-  if (currentIndex === -1 || sortedPhotos.length === 0) {
+  if (currentIndex === -1 || sortedPhotos.length < 2) {
     return { previous: null, next: null };
   }
 

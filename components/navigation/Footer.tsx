@@ -22,7 +22,7 @@ export default function Footer() {
         {links.map(link => <Link key={link.href} href={link.href}>{link.label} <span aria-hidden="true">↗</span></Link>)}
       </nav>
       <div className="footer-contact"><a href="mailto:its.arnova@gmail.com">Email ↗</a><a href="https://www.instagram.com/arnabb.jpg/" target="_blank" rel="noopener noreferrer">Instagram ↗</a></div>
-      <div className="footer-bottom"><span>TRAILS OF LIGHT / VISUAL ARCHIVE</span><a href="#top">Back to top ↑</a></div>
+      <div className="footer-bottom"><span>TRAILS OF LIGHT / VISUAL ARCHIVE</span><span className="footer-signature">by Arnab</span><a href="#top">Back to top ↑</a></div>
     </div>
   </footer>;
 }

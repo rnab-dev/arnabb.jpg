@@ -1,191 +1,80 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import Image from "next/image";
-import Link from "next/link";
-import { gsap } from "gsap";
-import { Photo } from "../../types";
-import RouteTheme from "../../components/theme/RouteTheme";
+import { useEffect, useMemo, useState } from "react";
+import type { Photo } from "../../types";
+import PhotoGallery from "../../components/gallery/PhotoGallery";
 import Footer from "../../components/navigation/Footer";
+import { photoRatio } from "../../lib/photo-layout";
 import "./archive.css";
-
-// The categories used across allPhotos for filtering
-const CATEGORIES = ["ALL", "PEOPLE", "PLACES", "DETAILS", "NATURE", "STREET", "ARCHITECTURE", "LIGHT"];
 
 interface Props {
   initialPhotos: Photo[];
+  initialSearch: string;
+  initialCategory: string;
+  initialFormat: string;
 }
 
-export default function ArchiveClient({ initialPhotos }: Props) {
-  const mainRef = useRef<HTMLElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
-  
-  const [activeCategory, setActiveCategory] = useState("ALL");
-  const [displayedImages, setDisplayedImages] = useState(initialPhotos);
+function formatFor(photo: Photo) {
+  const ratio = photoRatio(photo);
+  if (ratio >= 2.2) return "Panoramic";
+  if (ratio > 1.18) return "Landscape";
+  if (ratio < 0.84) return "Portrait";
+  return "Square";
+}
 
-  const filterTimelineRef = useRef<gsap.core.Timeline | null>(null);
-  const filterTokenRef = useRef(0);
+export default function ArchiveClient({ initialPhotos, initialSearch, initialCategory, initialFormat }: Props) {
+  const photos = useMemo(() => initialPhotos.filter(photo => photo.published), [initialPhotos]);
+  const categories = useMemo<string[]>(() => [...new Set(photos.flatMap(photo => photo.category ?? []))].sort(), [photos]);
+  const formats = useMemo<string[]>(() => [...new Set(photos.map(formatFor))].sort(), [photos]);
+  const [search, setSearch] = useState(initialSearch);
+  const [category, setCategory] = useState(initialCategory);
+  const [format, setFormat] = useState(initialFormat);
 
-  // Initial Theme Setup
+  const query = useMemo(() => {
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("q", search.trim());
+    if (category && categories.includes(category)) params.set("category", category);
+    if (format && formats.includes(format)) params.set("format", format);
+    return params.toString();
+  }, [search, category, format, categories, formats]);
+
   useEffect(() => {
-    if (typeof window === "undefined" || !mainRef.current) return;
+    const url = `/archive${query ? `?${query}` : ""}`;
+    if (`${location.pathname}${location.search}` !== url) history.replaceState(history.state, "", url);
+  }, [query]);
 
-    const ctx = gsap.context(() => {
-      const revealUps = mainRef.current?.querySelectorAll(".reveal-up");
-      if (revealUps && revealUps.length > 0) {
-        gsap.fromTo(revealUps, 
-          { opacity: 0, y: 30 },
-          { opacity: 1, y: 0, duration: 1.2, stagger: 0.1, ease: "power3.out", delay: 0.1 }
-        );
-      }
-      
-      const archiveItems = mainRef.current?.querySelectorAll(".archive-item");
-      if (archiveItems && archiveItems.length > 0) {
-        gsap.fromTo(archiveItems,
-          { opacity: 0, clipPath: "inset(10% 0% 10% 0%)" },
-          { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", duration: 1.5, stagger: 0.15, ease: "power3.out", delay: 0.3 }
-        );
-      }
-    }, mainRef);
-
-    return () => {
-      ctx.revert();
-      if (filterTimelineRef.current) {
-        filterTimelineRef.current.kill();
-        filterTimelineRef.current = null;
-      }
-    };
-  }, []);
-
-  // Filter Handler
-  const handleFilter = (category: string) => {
-    if (category === activeCategory) return;
-    
-    const nextImages = category === "ALL" 
-      ? initialPhotos 
-      : initialPhotos.filter(img => img.category.includes(category as any));
-
-    filterTokenRef.current += 1;
-    const currentToken = filterTokenRef.current;
-
-    if (filterTimelineRef.current) {
-      filterTimelineRef.current.kill();
-      filterTimelineRef.current = null;
-    }
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setActiveCategory(category);
-      setDisplayedImages(nextImages);
-      return;
-    }
-
-    if (gridRef.current) {
-      gsap.killTweensOf(gridRef.current);
-      const currentItems = gridRef.current.querySelectorAll(".archive-item");
-      if (currentItems.length > 0) {
-        gsap.killTweensOf(currentItems);
-      }
-    }
-
-    const tl = gsap.timeline({
-      onComplete: () => {
-        if (filterTokenRef.current === currentToken) {
-          filterTimelineRef.current = null;
-        }
-      }
+  const filtered = useMemo(() => {
+    const phrase = search.trim().toLocaleLowerCase();
+    return photos.filter(photo => {
+      if (category && categories.includes(category) && !(photo.category ?? []).includes(category as Photo["category"][number])) return false;
+      if (format && formats.includes(format) && formatFor(photo) !== format) return false;
+      if (!phrase) return true;
+      return [photo.title, photo.shortCaption, photo.location, photo.country, ...(photo.tags ?? [])]
+        .some(value => value?.toLocaleLowerCase().includes(phrase));
     });
+  }, [photos, search, category, format, categories, formats]);
 
-    filterTimelineRef.current = tl;
+  const hasFilters = Boolean(search || category || format);
+  const returnHref = `/archive${query ? `?${query}` : ""}`;
 
-    if (gridRef.current) {
-      tl.to(gridRef.current, {
-        opacity: 0,
-        duration: 0.4,
-        ease: "power2.inOut",
-        onComplete: () => {
-          if (filterTokenRef.current !== currentToken) return;
-
-          setActiveCategory(category);
-          setDisplayedImages(nextImages);
-          
-          requestAnimationFrame(() => {
-            if (filterTokenRef.current !== currentToken) return;
-            if (!gridRef.current) return;
-            
-            const inTl = gsap.timeline({
-              onComplete: () => {
-                if (filterTokenRef.current === currentToken) {
-                  filterTimelineRef.current = null;
-                }
-              }
-            });
-            filterTimelineRef.current = inTl;
-            
-            inTl.fromTo(gridRef.current, 
-              { opacity: 0 },
-              { opacity: 1, duration: 0.6, ease: "power2.out", delay: 0.1 }
-            );
-            
-            const nextDomItems = gridRef.current.querySelectorAll(".archive-item");
-            if (nextDomItems.length > 0) {
-              inTl.fromTo(nextDomItems,
-                { clipPath: "inset(5% 0% 5% 0%)" },
-                { clipPath: "inset(0% 0% 0% 0%)", duration: 1, ease: "power3.out" },
-                "<"
-              );
-            }
-          });
-        }
-      });
-    }
-  };
-
-  return (
-    <>
-      <RouteTheme theme="ivory" />
-      <main className="archive-page" ref={mainRef}>
-      <div className="editorial-container">
-        
+  return <>
+    <main className="archive-page">
+      <div className="publication-container">
         <header className="archive-header">
-          <h1 className="archive-title reveal-up">ARCHIVE</h1>
-          
-          <div className="archive-filters reveal-up">
-            {CATEGORIES.map((cat) => (
-              <button 
-                key={cat}
-                className={`archive-filter-btn ${activeCategory === cat ? "is-active" : ""}`}
-                onClick={() => handleFilter(cat)}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+          <div className="publication-kicker"><span>02 / The complete library</span><span>Published photographs</span></div>
+          <div className="archive-header__main"><h1>Archive<span aria-hidden="true">.</span></h1><p>Every published frame, gathered in one place. Search by subject, place or detail.</p></div>
         </header>
 
-        <div className="archive-grid" ref={gridRef}>
-          {displayedImages.map((img) => (
-            <div className="archive-item" key={img.id}>
-              <Link href={`/photo/${img.slug}`} className="archive-image-wrap">
-                <Image 
-                  src={img.src} 
-                  alt={img.alt}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  className="archive-image"
-                />
-              </Link>
-            </div>
-          ))}
-          {displayedImages.length === 0 && (
-            <div style={{ gridColumn: "1 / span 12", textAlign: "center", padding: "10vh 0", opacity: 0.5, fontFamily: "var(--font-mono)" }}>
-              NO PHOTOGRAPHS IN THIS CATEGORY YET.
-            </div>
-          )}
-        </div>
+        <section className="archive-controls" aria-label="Find photographs">
+          <label className="archive-search"><span>Search the archive</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Title, tag or place" /></label>
+          {formats.length > 1 && <label className="archive-format"><span>Format</span><select value={format} onChange={event => setFormat(event.target.value)}><option value="">All formats</option>{formats.map(value => <option key={value} value={value}>{value}</option>)}</select></label>}
+          {categories.length > 0 && <fieldset className="archive-categories"><legend>Subjects</legend><button type="button" className={!category ? "is-active" : ""} aria-pressed={!category} onClick={() => setCategory("")}>All subjects</button>{categories.map(value => <button key={value} type="button" className={category === value ? "is-active" : ""} aria-pressed={category === value} onClick={() => setCategory(value)}>{value.toLowerCase()}</button>)}</fieldset>}
+        </section>
 
+        <div className="archive-results"><span aria-live="polite">{filtered.length} {filtered.length === 1 ? "photograph" : "photographs"}</span>{hasFilters && <button type="button" onClick={() => { setSearch(""); setCategory(""); setFormat(""); }}>Clear filters ↗</button>}</div>
+        {filtered.length > 0 ? <PhotoGallery photos={filtered} returnHref={returnHref} label="Archive photographs" priorityFirst /> : <div className="archive-empty"><p>No photographs match this view.</p><span>Try another word or clear the filters to see the full archive.</span><button type="button" onClick={() => { setSearch(""); setCategory(""); setFormat(""); }}>Show all photographs ↗</button></div>}
       </div>
-      <Footer />
     </main>
-    </>
-  );
+    <Footer />
+  </>;
 }

@@ -1,8 +1,8 @@
-import React from "react";
 import { notFound } from "next/navigation";
-import { getPublishedProjectBySlug } from "../../../lib/data/queries";
+import { getAllPublishedPhotos, getPublishedProjectBySlug } from "../../../lib/data/queries";
+import { publicProject } from "../../../lib/public-project";
 import ProjectDetailClient from "./ProjectDetailClient";
-import { Metadata } from "next";
+import type { Metadata } from "next";
 
 export async function generateMetadata({
   params,
@@ -10,7 +10,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const resolvedParams = await params;
-  const project = await getPublishedProjectBySlug(resolvedParams.slug);
+  const [rawProject, photos] = await Promise.all([getPublishedProjectBySlug(resolvedParams.slug), getAllPublishedPhotos()]);
+  const project = rawProject ? publicProject(rawProject, photos) : null;
 
   if (!project) {
     return { title: "Not Found — Trails of Light" };
@@ -28,11 +29,12 @@ export default async function ProjectPage({
   params: Promise<{ slug: string }>;
 }) {
   const resolvedParams = await params;
-  const project = await getPublishedProjectBySlug(resolvedParams.slug);
+  const [rawProject, photos] = await Promise.all([getPublishedProjectBySlug(resolvedParams.slug), getAllPublishedPhotos()]);
+  const project = rawProject ? publicProject(rawProject, photos) : null;
 
   if (!project) {
     notFound();
   }
 
-  return <ProjectDetailClient project={project} />;
+  return <ProjectDetailClient project={project} publishedPhotos={photos} />;
 }
