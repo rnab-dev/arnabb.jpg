@@ -21,6 +21,7 @@ body:has(.global-nav) :is(a, button, input, textarea, select):focus-visible {
   outline: 2px solid var(--focus-accent, var(--color-accent));
   outline-offset: 4px;
 }
+body:has(.global-nav) :is(a, button, input, textarea, select):focus:not(:focus-visible) { outline: none; }
 
 body:has(.global-nav) :is(.editorial-title, .editorial-headline) {
   font-weight: 500;
@@ -68,7 +69,11 @@ body:has(.global-nav) .editorial-meta {
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+  transition: color 220ms ease, border-color 220ms ease;
 }
+.publication-link:hover { color: var(--color-accent); }
+.publication-link :is(span, svg) { transition: transform 220ms ease; }
+.publication-link:hover :is(span, svg) { transform: translate(3px, -2px); }
 
 .publication-caption {
   display: flex;
@@ -77,7 +82,10 @@ body:has(.global-nav) .editorial-meta {
   font-family: var(--font-sans);
   font-size: 12px;
   line-height: 1.35;
+  font-weight: 500;
+  letter-spacing: .01em;
 }
+.publication-caption span:last-child { flex: 0 0 auto; color: var(--color-muted); font-variant-numeric: tabular-nums; letter-spacing: .06em; }
 
 .publication-display {
   font-family: var(--font-display);
@@ -123,6 +131,21 @@ body:has(:is(.archive-page, .photo-page)) .footer-bottom { border-color: #303030
 body:has(:is(.archive-page, .photo-page)) .footer-signature { color: #d8d0c4; }
 body:has(:is(.archive-page, .photo-page)) :is(.global-nav, .editorial-footer) :is(a, button):focus-visible {
   outline-color: #d59a7f;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.global-nav) :is(.global-nav__symbol, .footer-brand__symbol) { transition: transform 240ms ease; }
+  body:has(.global-nav) :is(.global-nav__brand, .footer-brand):hover :is(.global-nav__symbol, .footer-brand__symbol) { transform: rotate(12deg); }
+  body:has(.global-nav) a:not(.photo-gallery__link):not(.global-nav__brand):not(.footer-brand) { transition: color 220ms ease, border-color 220ms ease; }
+  body:has(.global-nav) a:not(.photo-gallery__link):not(.global-nav__brand):not(.footer-brand) :is(span, svg) { transition: transform 220ms ease; }
+  body:has(.global-nav) a:not(.photo-gallery__link):not(.global-nav__brand):not(.footer-brand):hover :is(span, svg) { transform: translate(2px, -1px); }
+}
+body:has(.global-nav) .menu-overlay__link:hover,
+body:has(.global-nav) .menu-overlay__link[aria-current="page"] { color: var(--color-accent); }
+body:has(:is(.archive-page, .photo-page)) .menu-overlay__link:hover,
+body:has(:is(.archive-page, .photo-page)) .menu-overlay__link[aria-current="page"] { color: #e3a086; }
+@media (prefers-reduced-motion: reduce) {
+  body:has(.global-nav) :is(a, button, .global-nav__symbol, .footer-brand__symbol, .menu-overlay__link) { transition: none !important; }
+  body:has(.global-nav) :is(.global-nav__brand, .footer-brand):hover :is(.global-nav__symbol, .footer-brand__symbol) { transform: none; }
 }
 body:has(:is(.archive-page, .photo-page)) ::selection { background: #c78263; color: #101010; }
 
