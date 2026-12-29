@@ -1,4 +1,4 @@
-import { connectToDatabase } from "../db/mongoose";
+import { connectToPublicDatabase as connectToDatabase } from "../db/mongoose";
 import PhotoModel from "../db/models/Photo";
 import TrailModel from "../db/models/Trail";
 import JournalEntryModel from "../db/models/JournalEntry";
