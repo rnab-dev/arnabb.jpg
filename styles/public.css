@@ -18,7 +18,7 @@ body:has(.global-nav) {
 html:has(.global-nav) { scrollbar-gutter: stable; }
 
 body:has(.global-nav) :is(a, button, input, textarea, select):focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--focus-accent, var(--color-accent));
   outline-offset: 4px;
 }
 
@@ -103,6 +103,7 @@ body:has(:is(.archive-page, .photo-page)) {
   --color-muted: #b8afa3;
   --color-line: #303030;
   --color-accent: #c78263;
+  --focus-accent: #d59a7f;
 }
 body:has(:is(.archive-page, .photo-page)) .global-nav {
   background: #101010;
