@@ -1,4 +1,4 @@
-import { connectToPublicDatabase as connectToDatabase } from "../db/mongoose";
+import { connectToPublicDatabase as connectToDatabase, PublicDatabaseUnavailableError } from "../db/mongoose";
 import PhotoModel from "../db/models/Photo";
 import TrailModel from "../db/models/Trail";
 import JournalEntryModel from "../db/models/JournalEntry";
@@ -9,6 +9,10 @@ import { allPhotos as staticPhotos } from "./photos";
 import { journalEntries } from "./journal";
 import { projects as staticProjects } from "./projects";
 import mongoose from "mongoose";
+
+function logPublicFailure(message: string, error: unknown) {
+  if (!(error instanceof PublicDatabaseUnavailableError)) console.error(message, error);
+}
 
 /**
  * Maps a Mongoose Project document to the frontend Project type.
@@ -142,7 +146,7 @@ export async function getAllTrails(): Promise<Trail[]> {
       return docs.map(mapTrailDoc);
     }
   } catch (err) {
-    console.error("Failed to query trails from DB, using fallback:", err);
+    logPublicFailure("Failed to query trails from DB, using fallback:", err);
   }
   return trails;
 }
@@ -155,7 +159,7 @@ export async function getPublishedTrails(): Promise<Trail[]> {
       return docs.map(mapTrailDoc);
     }
   } catch (err) {
-    console.error("Failed to query published trails from DB, using fallback:", err);
+    logPublicFailure("Failed to query published trails from DB, using fallback:", err);
   }
   return trails.filter(t => t.published);
 }
@@ -168,7 +172,7 @@ export async function getTrailBySlug(slug: string): Promise<Trail | null> {
       return mapTrailDoc(doc);
     }
   } catch (err) {
-    console.error("Failed to query trail by slug from DB, using fallback:", err);
+    logPublicFailure("Failed to query trail by slug from DB, using fallback:", err);
   }
   const trail = trails.find(t => t.slug === slug);
   return trail || null;
@@ -184,7 +188,7 @@ export async function getTrailById(id: string): Promise<Trail | null> {
       }
     }
   } catch (err) {
-    console.error("Failed to query trail by ID from DB, using fallback:", err);
+    logPublicFailure("Failed to query trail by ID from DB, using fallback:", err);
   }
   const trail = trails.find(t => t.id === id);
   return trail || null;
@@ -228,7 +232,7 @@ export async function getTrailPhotos(trailId: string): Promise<Photo[]> {
       return docs.map(mapPhotoDoc);
     }
   } catch (err) {
-    console.error("Failed to query trail photos from DB, using fallback:", err);
+    logPublicFailure("Failed to query trail photos from DB, using fallback:", err);
   }
 
   // Fallback: lookup in static trails and static photos
@@ -254,7 +258,7 @@ export async function getTrailCoverPhoto(trailId: string): Promise<Photo | null>
     const featured = photos.find(p => p.featured);
     return featured || photos[0];
   } catch (err) {
-    console.error("Failed to query trail cover photo:", err);
+    logPublicFailure("Failed to query trail cover photo:", err);
     return null;
   }
 }
@@ -272,7 +276,7 @@ export async function getPublishedJournalEntries(): Promise<JournalEntry[]> {
       return docs.map(mapJournalDoc);
     }
   } catch (err) {
-    console.error("Failed to query published journal entries from DB, using fallback:", err);
+    logPublicFailure("Failed to query published journal entries from DB, using fallback:", err);
   }
   return journalEntries.filter((j) => j.published);
 }
@@ -287,7 +291,7 @@ export async function getJournalEntryBySlug(slug: string): Promise<JournalEntry 
       return mapJournalDoc(doc);
     }
   } catch (err) {
-    console.error("Failed to query journal entry by slug from DB, using fallback:", err);
+    logPublicFailure("Failed to query journal entry by slug from DB, using fallback:", err);
   }
   const entry = journalEntries.find((j) => j.slug === slug);
   return entry || null;
@@ -302,7 +306,7 @@ export async function getJournalEntryCoverPhoto(entry: JournalEntry): Promise<Ph
         if (doc) return mapPhotoDoc(doc);
       }
     } catch (err) {
-      console.error("Failed to query cover photo from DB:", err);
+      logPublicFailure("Failed to query cover photo from DB:", err);
     }
     const photos = await getPhotosByIds([entry.coverImage]);
     if (photos.length > 0) return photos[0];
@@ -326,7 +330,7 @@ export async function getAllPublishedPhotos(): Promise<Photo[]> {
     const docs = await PhotoModel.find({ status: "PUBLISHED" }).sort({ sortOrder: 1, slug: 1 }).lean();
     return docs.map(mapPhotoDoc);
   } catch (err) {
-    console.error("Failed to query all published photos from DB, using fallback:", err);
+    logPublicFailure("Failed to query all published photos from DB, using fallback:", err);
   }
   return staticPhotos.filter(p => p.published);
 }
@@ -382,7 +386,7 @@ export async function getPhotosByIds(ids: string[]): Promise<Photo[]> {
       }
     }
   } catch (err) {
-    console.error("Failed to query photos by ids from DB, using fallback:", err);
+    logPublicFailure("Failed to query photos by ids from DB, using fallback:", err);
   }
 
   // Fallback to static photos by id or slug
@@ -402,7 +406,7 @@ export async function getPhotoBySlug(slug: string): Promise<Photo | null> {
     const doc = await PhotoModel.findOne({ slug, status: "PUBLISHED" }).lean();
     return doc ? mapPhotoDoc(doc) : null;
   } catch (err) {
-    console.error("Failed to query photo by slug from DB, using fallback:", err);
+    logPublicFailure("Failed to query photo by slug from DB, using fallback:", err);
   }
   const match = staticPhotos.find(p => p.slug === slug && p.published);
   return match || null;
@@ -477,7 +481,7 @@ export async function getPublishedProjects(): Promise<Project[]> {
       return docs.map(mapProjectDoc);
     }
   } catch (err) {
-    console.error("Failed to query published projects from DB, using fallback:", err);
+    logPublicFailure("Failed to query published projects from DB, using fallback:", err);
   }
   return staticProjects;
 }
@@ -494,7 +498,7 @@ export async function getPublishedProjectBySlug(slug: string): Promise<Project |
       return mapProjectDoc(doc);
     }
   } catch (err) {
-    console.error("Failed to query project by slug from DB, using fallback:", err);
+    logPublicFailure("Failed to query project by slug from DB, using fallback:", err);
   }
   const staticMatch = staticProjects.find((p) => p.slug === slug);
   return staticMatch || null;

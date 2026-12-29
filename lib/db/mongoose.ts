@@ -52,14 +52,25 @@ let publicRetryAt = 0;
 const PUBLIC_WAIT_MS = 800;
 const PUBLIC_RETRY_MS = 15_000;
 
+export class PublicDatabaseUnavailableError extends Error {
+  constructor() {
+    super("Public database connection unavailable");
+    this.name = "PublicDatabaseUnavailableError";
+  }
+}
+
 export async function connectToPublicDatabase() {
   if (cached.conn && mongoose.connection.readyState === 1) return cached.conn;
-  if (Date.now() < publicRetryAt) throw new Error("Public database connection unavailable");
+  if (Date.now() < publicRetryAt) throw new PublicDatabaseUnavailableError();
 
   if (!publicAttempt) {
     publicAttempt = connectToDatabase()
       .then(connection => { publicRetryAt = 0; return connection; })
-      .catch(() => { publicRetryAt = Date.now() + PUBLIC_RETRY_MS; return null; })
+      .catch(error => {
+        publicRetryAt = Date.now() + PUBLIC_RETRY_MS;
+        console.warn("Public database unavailable; using published fallback:", error);
+        return null;
+      })
       .finally(() => { publicAttempt = null; });
   }
 
@@ -70,5 +81,5 @@ export async function connectToPublicDatabase() {
   if (connection) return connection;
 
   publicRetryAt = Date.now() + PUBLIC_RETRY_MS;
-  throw new Error("Public database connection unavailable");
+  throw new PublicDatabaseUnavailableError();
 }

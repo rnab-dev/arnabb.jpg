@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import crypto from "crypto";
 import { connectToDatabase } from "../db/mongoose";
 import { AdminSession } from "../db/models/AdminSession";
-import { AdminUser, IAdminUser } from "../db/models/AdminUser";
+import { AdminUser, type IAdminUser } from "../db/models/AdminUser";
 import mongoose from "mongoose";
 
 const SESSION_COOKIE_NAME = "admin_session";
@@ -42,7 +42,7 @@ export async function verifySession(): Promise<IAdminUser | null> {
 
   await connectToDatabase();
 
-  const session = await AdminSession.findOne({ sessionId }).populate("userId");
+  const session = await AdminSession.findOne({ sessionId }).populate({ path: "userId", model: AdminUser });
   
   if (!session) {
     return null;
